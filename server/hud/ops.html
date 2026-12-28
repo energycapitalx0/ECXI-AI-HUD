@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · OPERATIONS</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:640px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.bar{height:5px;background:#08202e;border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--cyan)}
+.bar i.hot{background:var(--red)}
+.bar i.warm{background:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · OPS</h1>
+  <span class="badge">READ ONLY</span>
+  <span class="badge red">NO RESTART/DEPLOY · HITL</span>
+  <span id="hostLine" style="color:var(--txt-dim);font-size:11px">—</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>HOST</h2>
+    <div id="hostBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section>
+    <h2>DISKS</h2>
+    <div id="diskBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">DELIVERY FLOORS</h2>
+    <div id="floorBox"></div>
+  </section>
+
+  <section>
+    <h2>CRON</h2>
+    <div id="cronBox"><div class="kv"><span>loading…</span></div></div>
+    <div class="legend">Prompts are not shown on this surface — telemetry only.</div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>SERVICES <span id="svcCount" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>UNIT</th><th>ACTIVE</th><th>SUB</th><th>DESCRIPTION</th></tr></thead>
+      <tbody id="svcRows"><tr><td colspan="4" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>CONTAINERS <span id="ctnCount" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>NAME</th><th>STATUS</th><th>IMAGE</th></tr></thead>
+      <tbody id="ctnRows"><tr><td colspan="3" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY OPERATIONS · NO RESTART / DEPLOY / KEY-INSTALL FROM THIS SURFACE · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function bar(pct){
+  const cls=pct>=90?"hot":(pct>=75?"warm":"");
+  return `<div class="bar"><i class="${cls}" style="width:${Math.min(pct||0,100)}%"></i></div>`;
+}
+async function load(){
+  try{
+    const j=await fetch("/api/ops").then(r=>r.json());
+    const h=j.host||{}, m=h.memory||{}, sv=j.services||{}, ct=j.containers||{}, cr=j.cron||{};
+    $("hostLine").textContent=`${h.hostname||"?"} · up ${h.uptime_h??"?"}h · ${j.counts?.services_running||0} services`;
+
+    $("hostBox").innerHTML=
+      `<div class="kv"><span>Hostname</span><b>${esc(h.hostname)}</b></div>`+
+      `<div class="kv"><span>Uptime</span><b>${h.uptime_h??"—"} h</b></div>`+
+      `<div class="kv"><span>Load 1/5/15</span><b>${(h.load_1_5_15||[]).join(" / ")||"—"}</b></div>`+
+      `<div class="kv"><span>Memory</span><b class="${(m.used_pct||0)>=90?"err":"ok"}">${m.used_pct??"—"}% of ${m.total_mb??"—"} MB</b></div>`+
+      `<div class="kv"><span>Failed units</span><b class="${(sv.failed||[]).length?"err":"ok"}">${(sv.failed||[]).length}</b></div>`;
+
+    $("diskBox").innerHTML=(h.disks||[]).map(d=>
+      `<div class="kv"><span>${esc(d.path)}</span><b class="${(d.used_pct||0)>=90?"err":"ok"}">${d.used_pct??"—"}% · ${d.free_gb??"—"} GB free</b></div>`+bar(d.used_pct)
+    ).join("")||"<div class='kv'><span>—</span></div>";
+
+    $("floorBox").innerHTML=(j.floors||[]).map(f=>
+      `<div class="kv"><span>${esc(f.path.split("/").slice(-2).join("/"))}</span><b>${f.entries} entries</b></div>`+
+      `<div class="legend">${f.manifest?"MANIFEST ok":"no manifest"} · ${esc((f.tags||[]).join(" "))||"no tag"} · ${f.age_h}h old</div>`
+    ).join("")||"<div class='kv'><span>no floors</span></div>";
+
+    $("cronBox").innerHTML=(cr.jobs||[]).map(jb=>
+      `<div class="kv"><span>${esc(jb.name)}</span><b class="${jb.last_status==="ok"?"ok":"warn"}">${esc(jb.last_status||"—")}</b></div>`+
+      `<div class="legend">${esc(jb.schedule||"")} · ${esc(jb.state||"")} · repeat ${esc(jb.repeat||"—")} · next ${esc(jb.next_run_at||"—")}</div>`
+    ).join("")||`<div class='kv'><span>${esc(cr.note||"no jobs")}</span></div>`;
+
+    $("svcCount").textContent=(sv.rows||[]).length;
+    $("svcRows").innerHTML=(sv.rows||[]).map(r=>`<tr>
+      <td>${esc(r.unit)}</td><td class="ok">${esc(r.active)}</td><td>${esc(r.sub)}</td>
+      <td style="color:var(--txt-dim)">${esc(r.description)}</td></tr>`).join("")
+      ||`<tr><td colspan="4" style="color:var(--txt-dim)">${esc(sv.note||"no rows")}</td></tr>`;
+
+    $("ctnCount").textContent=(ct.rows||[]).length;
+    $("ctnRows").innerHTML=(ct.rows||[]).map(r=>`<tr>
+      <td>${esc(r.name)}</td><td class="ok">${esc(r.status)}</td>
+      <td style="color:var(--txt-dim)">${esc(r.image)}</td></tr>`).join("")
+      ||`<tr><td colspan="3" style="color:var(--txt-dim)">${esc(ct.note||"no rows")}</td></tr>`;
+  }catch(e){
+    $("svcRows").innerHTML=`<tr><td colspan="4" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

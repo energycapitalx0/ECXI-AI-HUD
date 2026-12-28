@@ -956,6 +956,14 @@ try:
 except Exception as _gates_exc:
     print(f"[hud] GATES lane UNAVAILABLE: {type(_gates_exc).__name__}: {_gates_exc}", flush=True)
 
+# OPS lane (host, services, containers, cron, floors — read only).
+try:
+    from hud_ops import router as ops_router  # type: ignore
+    app.include_router(ops_router)
+    print("[hud] OPS lane mounted: /api/ops (+ /host, /services, /containers, /cron, /action=403)", flush=True)
+except Exception as _ops_exc:
+    print(f"[hud] OPS lane UNAVAILABLE: {type(_ops_exc).__name__}: {_ops_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

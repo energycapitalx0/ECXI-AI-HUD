@@ -417,6 +417,17 @@ footer{
         REFUSAL MATRIX · READ ONLY · DRAFT <a href="/hud/gates.html" target="_blank" style="color:var(--cyan)">GATE MATRIX ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>OPS</span><span class="num">19</span></h2>
+      <div class="kv"><span>Host</span><b id="opHost">—</b></div>
+      <div class="kv"><span><span class="dot" id="opDot"></span>Services</span><b id="opSvc">—</b></div>
+      <div class="kv"><span>Containers</span><b id="opCtn">—</b></div>
+      <div class="kv"><span>Load / mem</span><b id="opLoad">—</b></div>
+      <div id="opsList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Actions</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        READ ONLY · NO RESTART · DRAFT <a href="/hud/ops.html" target="_blank" style="color:var(--cyan)">OPERATIONS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -770,6 +781,23 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshOps(){
+  try{
+    const r=await fetch("/api/ops"); const j=await r.json();
+    const c=j.counts||{}, h=j.host||{}, m=h.memory||{};
+    $("opHost").textContent=`${h.hostname||"?"} · ${h.uptime_h??"?"}h`;
+    $("opSvc").textContent=`${c.services_running||0} up${c.services_failed?` / ${c.services_failed} failed`:""}`;
+    $("opDot").className="dot "+(c.services_failed?"off":"on");
+    $("opCtn").textContent=c.containers??0;
+    $("opLoad").textContent=`${(h.load_1_5_15||[0])[0]} · ${m.used_pct??"?"}%`;
+    const jobs=(j.cron||{}).jobs||[];
+    const svcRows=((j.services||{}).rows||[]).slice(0,3).map(s=>[s.unit,"up"]);
+    const jobRows=jobs.slice(0,2).map(jb=>[jb.name,jb.last_status||"?"]);
+    const rows=svcRows.concat(jobRows);
+    $("opsList").innerHTML=rows.map(([k,v])=>
+      `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join("")||"<div>—</div>";
+  }catch{ $("opsList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshGates(){
   try{
     const r=await fetch("/api/gates"); const j=await r.json();
@@ -924,7 +952,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -936,6 +964,7 @@ setInterval(refreshSkillsCanon,120000);
 setInterval(refreshModels,120000);
 setInterval(refreshRag,120000);
 setInterval(refreshGates,60000);
+setInterval(refreshOps,30000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
