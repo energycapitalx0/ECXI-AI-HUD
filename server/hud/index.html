@@ -354,6 +354,16 @@ footer{
         ADVISORY ONLY · NO PAYLOADS · DRAFT <a href="/hud/pentagi.html" target="_blank" style="color:var(--cyan)">GATE + PLANS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>MALTEGO · OSINT</span><span class="num">13</span></h2>
+      <div class="kv"><span>Dualuse</span><b>research|audit</b></div>
+      <div class="kv"><span>OSINT classes</span><b id="mClasses">—</b></div>
+      <div class="kv"><span>Graph</span><b id="mGraph">—</b></div>
+      <div class="kv"><span><span class="dot" id="mDot"></span>Transforms</span><b class="warn">REFUSED · LAWFUL ORDER</b></div>
+      <div id="maltegoList"><div class="kv"><span>loading…</span></div></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        PASSIVE ONLY · NO TARGET INPUT · DRAFT <a href="/hud/maltego.html" target="_blank" style="color:var(--cyan)">OSINT GRAPH ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -707,6 +717,19 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshMaltego(){
+  try{
+    const r=await fetch("/api/maltego"); const j=await r.json();
+    const c=j.counts||{}, g=j.graph||{}, p=j.policy||{};
+    $("mClasses").textContent=`${c.classes||0} · lawful_only ${j.classes?.lawful_only?"yes":"no"}`;
+    $("mGraph").textContent=`${g.entities||0}E / ${g.transforms||0}T · not populated`;
+    $("mDot").className="dot "+((c.tools_present||0)>0?"on":"off");
+    const tl=(j.tools||[]).slice(0,5);
+    $("maltegoList").innerHTML=tl.map(t=>
+      `<div class="kv"><span><span class="dot ${t.state==="PRESENT"?"on":"off"}"></span>${t.name}</span><b>${t.state==="PRESENT"?"present":"missing"}</b></div>`
+    ).join("")||"<div>—</div>";
+  }catch{ $("maltegoList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshPentagi(){
   try{
     const r=await fetch("/api/pentagi"); const j=await r.json();
@@ -771,12 +794,13 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
 setInterval(refreshKali,60000);
 setInterval(refreshPentagi,60000);
+setInterval(refreshMaltego,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

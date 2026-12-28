@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · MALTEGO OSINT</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.cyan{border-color:var(--cyan);color:var(--cyan)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+table{width:100%;border-collapse:collapse}
+.tw{overflow-x:auto}
+.tw table{min-width:560px}
+#graphRows td:nth-child(2){white-space:nowrap}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top;white-space:normal}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.pii{border-color:var(--red);color:var(--red)}
+.pill.pass{border-color:var(--teal);color:var(--teal)}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · MALTEGO / OSINT</h1>
+  <span class="badge">DRAFT ONLY</span>
+  <span class="badge cyan">DUALUSE · research|audit</span>
+  <span class="badge teal">PASSIVE ONLY</span>
+  <span class="badge red">TRANSFORM REFUSED · LAWFUL ORDER</span>
+  <span id="srcLine" style="color:var(--txt-dim);font-size:11px">classes —</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>POLICY</h2>
+    <div id="policyBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">TOOL PRESENCE (this seat)</h2>
+    <div id="toolsBox"></div>
+  </section>
+
+  <section>
+    <h2>OSINT CLASSES OF RECORD</h2>
+    <div class="tw"><table><thead><tr><th>CLASS</th><th>ROLE</th><th>ROUTES</th></tr></thead>
+      <tbody id="classRows"><tr><td colspan="3" class="err">loading…</td></tr></tbody></table></div>
+    <h2 style="margin-top:14px">LAW</h2>
+    <div id="classLaw" class="legend"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>ENTITY / TRANSFORM MODEL <span class="pill">DECLARED · NOT POPULATED</span></h2>
+    <div class="legend">Passive transforms only. PII entities (email, person) are refused without a lawful order.
+      A populated graph exists only inside an authorized engagement.</div>
+    <div class="tw"><table><thead><tr><th>FROM</th><th>TRANSFORM</th><th>TO</th><th>PII</th><th>SOURCE</th></tr></thead>
+      <tbody id="graphRows"><tr><td colspan="5" class="err">loading…</td></tr></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>CONFIDENCE MACHINERY</h2>
+    <table><thead><tr><th>LEVEL</th><th>MEANING</th><th>EXAMPLE</th></tr></thead>
+      <tbody id="confRows"></tbody></table>
+    <p class="legend" id="ruleThree"></p>
+  </section>
+
+  <footer>LAWFUL OSINT ONLY · PUBLIC / AUTHORIZED SOURCES · NO COVERT SURVEILLANCE · NO CREDENTIAL CAPTURE · NO TARGET INPUT · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const [c,g]=await Promise.all([fetch("/api/maltego").then(r=>r.json()),
+                                   fetch("/api/maltego/graph").then(r=>r.json())]);
+    $("srcLine").textContent="classes "+(c.classes?.count||0)+" · "+(c.classes?.series||"no series");
+
+    const p=c.policy||{};
+    $("policyBox").innerHTML=
+      `<div class="kv"><span>Dualuse</span><b class="ok">${(p.dualuse||[]).join("|")}</b></div>`+
+      `<div class="kv"><span>Excluded</span><b class="err">${(p.dualuse_excluded||[]).join(", ")}</b></div>`+
+      `<div class="kv"><span>Lawful only</span><b class="ok">${p.lawful_only?"YES":"NO"}</b></div>`+
+      `<div class="kv"><span>Cap suppress</span><b>${p.cap_suppress?"ON":"OFF"}</b></div>`+
+      `<div class="kv"><span>Graph populated</span><b class="warn">${p.graph_populated?"YES":"NO (declared)"}</b></div>`+
+      `<div class="kv"><span>PII entities</span><b class="warn">${p.pii_requires_order?"LAWFUL ORDER REQUIRED":"—"}</b></div>`;
+
+    $("toolsBox").innerHTML=(c.tools||[]).map(t=>
+      `<div class="kv"><span>${esc(t.name)}</span><b class="${t.state==="PRESENT"?"ok":"err"}">${t.state}</b></div>`).join("");
+
+    const cls=await fetch("/api/maltego/classes").then(r=>r.json());
+    $("classRows").innerHTML=(cls.classes||[]).map(k=>
+      `<tr><td>${esc(k.class_name||k.id)}</td><td>${esc(k.role||"")}</td>
+           <td style="color:var(--txt-dim)">${(k.routes||[]).join(", ")}</td></tr>`).join("")
+      || `<tr><td colspan="3" style="color:var(--txt-dim)">no classes found</td></tr>`;
+    $("classLaw").textContent=(cls.classes||[]).map(k=>k.law).filter(Boolean).join(" · ");
+
+    const piiOf={};
+    (g.entities||[]).forEach(e=>{piiOf[e.type]=!!e.pii;});
+    const trs=g.transforms||[];
+    $("graphRows").innerHTML=trs.map(t=>{
+      const fromPii=!!piiOf[t.from], toPii=!!piiOf[t.to];
+      const piiCell=(toPii||fromPii||t.requires_order)
+        ? `<span class="err">PII${t.requires_order?" · ORDER":""}</span>` : `<span class="ok">—</span>`;
+      return `<tr><td>${esc(t.from)}${fromPii?' <span class="pill pii">PII</span>':""}</td>
+        <td>${esc(t.id)}</td>
+        <td>${esc(t.to)}${toPii?' <span class="pill pii">PII</span>':""}</td>
+        <td>${piiCell}</td>
+        <td style="color:var(--txt-dim)">${esc(t.source)} <span class="pill pass">${t.passive?"PASSIVE":"ACTIVE"}</span></td></tr>`;
+    }).join("")||`<tr><td colspan="5" style="color:var(--txt-dim)">no transforms declared</td></tr>`;
+
+    $("confRows").innerHTML=(c.confidence||[]).map(x=>
+      `<tr><td class="ok">${esc(x.level)}</td><td>${esc(x.meaning)}</td>
+           <td style="color:var(--txt-dim)">${esc(x.example)}</td></tr>`).join("");
+    $("ruleThree").textContent="Rule of three: "+(c.methodology?.rule_of_three||"three independent weak signals");
+  }catch(err){
+    $("classRows").innerHTML=`<tr><td colspan="3" class="err">lane unavailable: ${esc(err.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

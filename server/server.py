@@ -908,6 +908,14 @@ try:
 except Exception as _pentagi_exc:
     print(f"[hud] PENTAGI lane UNAVAILABLE: {type(_pentagi_exc).__name__}: {_pentagi_exc}", flush=True)
 
+# MALTEGO / OSINT lane (dualuse research|audit — passive, lawful only).
+try:
+    from hud_maltego import router as maltego_router  # type: ignore
+    app.include_router(maltego_router)
+    print("[hud] MALTEGO lane mounted: /api/maltego (+ /classes, /graph, /transform=403)", flush=True)
+except Exception as _maltego_exc:
+    print(f"[hud] MALTEGO lane UNAVAILABLE: {type(_maltego_exc).__name__}: {_maltego_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:
