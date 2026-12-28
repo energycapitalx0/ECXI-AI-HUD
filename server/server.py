@@ -1005,6 +1005,14 @@ try:
 except Exception as _db_exc:
     print(f"[hud] DASHBOARD lane UNAVAILABLE: {type(_db_exc).__name__}: {_db_exc}", flush=True)
 
+# REVERSED lane (property teardown surface, KALI pattern: read-only + one documented 403).
+try:
+    from hud_reversed import router as reversed_router  # type: ignore
+    app.include_router(reversed_router)
+    print("[hud] REVERSED lane mounted: /api/reversed (+ /cases, /doors, /capture=403)", flush=True)
+except Exception as _rv_exc:
+    print(f"[hud] REVERSED lane UNAVAILABLE: {type(_rv_exc).__name__}: {_rv_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

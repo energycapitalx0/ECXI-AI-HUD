@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · REVERSED</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+#state{font-size:12px;letter-spacing:2px;padding:3px 9px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:640px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+code{color:var(--cyan)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · REVERSED</h1>
+  <span class="badge">TEARDOWN · READ ONLY</span>
+  <span class="badge red">NO CAPTURE · HITL</span>
+  <span id="state">—</span>
+  <span id="caseLine" style="color:var(--txt-dim);font-size:11px"></span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>VERDICT</h2>
+    <div id="verdictBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">LAWFUL BASIS</h2>
+    <div id="lawBox"></div>
+  </section>
+
+  <section>
+    <h2>CORPUS</h2>
+    <div id="corpusBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section>
+    <h2>OPERATOR</h2>
+    <div id="opBox"></div>
+    <h2 style="margin-top:14px">CAPTURE CONTRACT</h2>
+    <div id="doorBox" class="legend"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>FINDINGS <span id="findPill" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>FINDING</th></tr></thead>
+      <tbody id="findRows"><tr><td colspan="2" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>DUAL-USE <span class="pill">defensive value · offensive pathway · gates</span></h2>
+    <div id="dualBox"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>NOT PROBED <span class="pill">the honest gaps</span></h2>
+    <div id="npBox" class="legend"></div>
+  </section>
+
+  <footer>READ-ONLY TEARDOWN SURFACE · NO PROBE OF THE PUBLISHER OR ITS VICTIMS · DRAFT|DARK ONLY<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const j=await fetch("/api/reversed").then(r=>r.json());
+    const c=j.counts||{}, k=j.case||{}, corp=k.corpus||{}, lb=k.lawful_basis||{};
+    $("state").textContent=(c.state||"—");
+    $("state").style.borderColor=(c.state==="DRAFT"?"var(--teal)":"var(--red)");
+    $("state").style.color=(c.state==="DRAFT"?"var(--teal)":"var(--red)");
+    $("caseLine").textContent=`${k.case_id||"no case"} · ${c.cases||0} register(s) · ${c.artifacts||0} artifacts`;
+
+    if(c.state!=="DRAFT"){
+      $("verdictBox").innerHTML=`<div class="kv"><span class="err">DARK — ${esc(k.state_reason||"")}</span></div>`+
+        `<div class="legend">searched: ${esc((k.searched||[]).join(" · "))}</div>`;
+      $("findRows").innerHTML=`<tr><td colspan="2" class="err">no register on disk — nothing to render, and nothing invented</td></tr>`;
+      return;
+    }
+
+    $("verdictBox").innerHTML=`<div class="legend" style="color:var(--txt)">${esc(k.verdict||"")}</div>`;
+    $("lawBox").innerHTML=[
+      ["class",lb.class],["active probe",lb.active_probe],["auth attempts",lb.auth_attempts],
+      ["posts to site",lb.posts_to_site],["victim hosts touched",lb.victim_hosts_touched]
+    ].map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b class="${b===false||b===0?"ok":"err"}">${esc(String(b))}</b></div>`).join("")+
+      `<div class="legend">captured ${esc((k.captured_at||"").slice(0,19).replace("T"," "))}</div>`;
+
+    $("corpusBox").innerHTML=[
+      ["records",corp.records],["ids",corp.ids],["retired ids",`${corp.missing_ids??"—"} (${corp.missing_pct??"?"}%)`],
+      ["sources median",corp.sources_median],["single-source",`${corp.single_source_pct??"?"}%`],
+      ["links",corp.links],["english share",`${corp.english_share_pct??"?"}%`]
+    ].map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join("")+
+      `<div class="legend">levels: ${esc(JSON.stringify(corp.levels||{}))}</div>`;
+
+    $("opBox").innerHTML=`<div class="kv"><span>identity state</span><b class="${k.operator_identity==="UNSUPPORTED"?"warn":"ok"}">${esc(k.operator_identity)}</b></div>`+
+      `<div class="legend">${esc((k.registration||{}).registrar||"")} ${esc((k.registration||{}).created||"")}</div>`;
+    $("doorBox").innerHTML=`${esc((j.doors||{}).register||"")}<br>artifacts: ${esc(((j.doors||{}).artifacts||[]).join(", "))}`;
+
+    $("findPill").textContent=(k.findings||[]).length;
+    $("findRows").innerHTML=(k.findings||[]).map(f=>
+      `<tr><td class="warn">${f.n}</td><td>${esc(f.text)}</td></tr>`).join("")
+      ||`<tr><td colspan="2" style="color:var(--txt-dim)">none</td></tr>`;
+
+    const d=k.dualuse||{};
+    $("dualBox").innerHTML=
+      `<div class="legend"><b style="color:var(--teal)">defensive</b></div>`+
+      (d.defensive||[]).map(x=>`<div class="kv"><span style="text-align:left">${esc(x)}</span></div>`).join("")+
+      `<div class="legend" style="margin-top:8px"><b style="color:var(--warn)">offensive pathway (named, gated)</b></div>`+
+      `<div class="legend">${esc(d.offensive_pathway||"")}</div>`+
+      `<div class="legend" style="margin-top:8px"><b style="color:var(--red)">gates</b></div>`+
+      (k.gates||[]).map(g=>`<div class="kv"><span style="text-align:left">✕ ${esc(g)}</span></div>`).join("");
+
+    $("npBox").innerHTML=(k.not_probed||[]).map(x=>`· ${esc(x)}`).join("<br>")||"—";
+  }catch(e){
+    $("findRows").innerHTML=`<tr><td colspan="2" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

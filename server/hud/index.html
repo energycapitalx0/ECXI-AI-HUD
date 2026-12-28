@@ -483,6 +483,17 @@ footer{
         CROSS-LANE ROLL-UP · SEARCH · DRILL <a href="/hud/dashboard.html" target="_blank" style="color:var(--cyan)">DASHBOARD ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>REVERSED</span><span class="num">25</span></h2>
+      <div class="kv"><span>State</span><b id="rvState">—</b></div>
+      <div class="kv"><span>Case</span><b id="rvCase">—</b></div>
+      <div class="kv"><span>Records · retired</span><b id="rvCorpus">—</b></div>
+      <div class="kv"><span>Findings · gates</span><b id="rvFind">—</b></div>
+      <div id="revList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Capture lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        TEARDOWN · READ ONLY · DRAFT|DARK <a href="/hud/reversed.html" target="_blank" style="color:var(--cyan)">REVERSED ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -836,6 +847,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshReversed(){
+  try{
+    const r=await fetch("/api/reversed"); const j=await r.json();
+    const c=j.counts||{}, k=j.case||{}, corp=k.corpus||{};
+    $("rvState").textContent=c.state||"—";
+    $("rvState").className=(c.state==="DRAFT"?"ok":"err");
+    $("rvCase").textContent=(k.case_id||"none").slice(0,18);
+    $("rvCorpus").textContent=`${corp.records??"—"} · ${corp.missing_pct??"—"}%`;
+    $("rvFind").textContent=`${c.findings??0} · ${c.gates??0}`;
+    $("revList").innerHTML=(k.gates||[]).slice(0,3).map(g=>
+      `<div class="kv"><span style="text-align:left;color:var(--warn)">✕ ${String(g).slice(0,44)}</span></div>`).join("")
+      ||"<div class='kv'><span>—</span></div>";
+  }catch{ $("revList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshDashboard(){
   try{
     const r=await fetch("/api/dashboard"); const j=await r.json();
@@ -1080,7 +1105,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1098,6 +1123,7 @@ setInterval(refreshAudit,120000);
 setInterval(refreshObserve,20000);
 setInterval(refreshAlerts,30000);
 setInterval(refreshDashboard,45000);
+setInterval(refreshReversed,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
