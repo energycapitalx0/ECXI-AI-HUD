@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · APPROVALS</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:700px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.pill.off{border-color:var(--red);color:var(--red)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · APPROVALS</h1>
+  <span class="badge">INVENTORY ONLY</span>
+  <span class="badge red">GRANT = HUMAN ACT · HITL</span>
+  <span id="countLine" style="color:var(--txt-dim);font-size:11px">—</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>POLICY</h2>
+    <div id="polBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">QUEUE</h2>
+    <div id="queueBox" class="legend"></div>
+  </section>
+
+  <section>
+    <h2>LEDGER OF RECORD</h2>
+    <div id="ledBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>HITL ACTIONS <span id="actCount" class="pill">—</span></h2>
+    <div class="legend">Derived by walking each lane's own router for non-GET routes — every one of these
+      answers 403 <code>hitl_required</code> until a human acts. Nothing here can grant itself.</div>
+    <div class="tw"><table>
+      <thead><tr><th>LANE</th><th>METHOD</th><th>PATH</th><th>BEHAVIOUR</th></tr></thead>
+      <tbody id="actRows"><tr><td colspan="4" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>APPROVALS <span id="ledCount" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>REF</th><th>ACTIONS</th><th>GRANTS</th><th>AUTHORIZED BY</th><th>AT</th><th>STATE</th><th>SHA16</th></tr></thead>
+      <tbody id="ledRows"><tr><td colspan="7" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY · NO GRANT / REVOKE FROM THIS SURFACE · LEDGER IS APPEND-ONLY · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const j=await fetch("/api/approvals").then(r=>r.json());
+    const led=await fetch("/api/approvals/ledger").then(r=>r.json());
+    const c=j.counts||{}, pol=j.policy||{}, cap=pol.cap||{};
+    $("countLine").textContent=`${c.hitl_actions||0} HITL actions · ${c.ledger_active||0} active grants / ${c.ledger_rows||0} rows`;
+
+    $("polBox").innerHTML=
+      `<div class="kv"><span>Config approvals block</span><b>${esc(Object.entries(pol.approvals_block||{}).map(([k,v])=>k+"="+v).join(" "))||"—"}</b></div>`+
+      `<div class="kv"><span>CAP suppress</span><b class="${cap.cap_suppress?"ok":"err"}">${cap.cap_suppress?"ON":"OFF"}</b></div>`+
+      `<div class="kv"><span>Still requires HITL</span><b class="warn">${esc((cap.still_requires_hitl_ticket||[]).join(", "))}</b></div>`+
+      `<div class="kv"><span>live_sell</span><b class="${cap.live_sell?"err":"ok"}">${cap.live_sell?"TRUE":"false"}</b></div>`;
+    $("queueBox").textContent=(j.queue||{}).note||"";
+
+    $("ledBox").innerHTML=
+      `<div class="kv"><span>Ledger</span><b style="font-size:11px">${esc((led.path||"none").split("/").slice(-1)[0])}</b></div>`+
+      `<div class="kv"><span>Rows</span><b>${led.counts?.total??0}</b></div>`+
+      `<div class="kv"><span>Active</span><b class="ok">${led.counts?.active??0}</b></div>`+
+      `<div class="kv"><span>Revoked</span><b class="err">${led.counts?.revoked??0}</b></div>`+
+      `<div class="kv"><span>md5</span><b style="font-size:11px">${esc((led.md5||"").slice(0,12))}</b></div>`+
+      `<div class="kv"><span>Unknown state</span><b class="${(led.counts?.unknown_state||0)?"warn":"ok"}">${led.counts?.unknown_state??0}</b></div>`+
+      `<div class="kv"><span>Missing sha16</span><b class="${(led.counts?.missing_sha16||0)?"err":"ok"}">${led.counts?.missing_sha16??0}</b></div>`+
+      `<div class="legend" style="color:${(led.counts?.missing_sha16||led.counts?.unknown_state)?"var(--err,var(--red))":"inherit"}">${esc(led.integrity?.verdict||"")}</div>`+
+      `<div class="legend">${esc(led.note||"")}</div>`;
+
+    $("actCount").textContent=(j.hitl_actions||[]).length;
+    $("actRows").innerHTML=(j.hitl_actions||[]).map(a=>`<tr>
+      <td>${esc(a.lane)}</td><td class="warn">${esc((a.methods||[]).join(","))}</td>
+      <td>${esc(a.path)}</td><td style="color:var(--txt-dim)">${esc(a.refusal||"")}</td></tr>`).join("")
+      ||`<tr><td colspan="4" style="color:var(--txt-dim)">none</td></tr>`;
+
+    $("ledCount").textContent=(led.approvals||[]).length;
+    $("ledRows").innerHTML=(led.approvals||[]).map(a=>`<tr>
+      <td>${esc(a.ref)}</td>
+      <td style="color:var(--txt-dim)">${esc((a.actions||[]).join(", "))}</td>
+      <td style="color:var(--txt-dim)">${esc((a.grants||[]).join(", "))}</td>
+      <td>${esc((a.authorized_by||"").slice(0,80))}</td>
+      <td style="color:var(--txt-dim)">${esc((a.authorized_at||"").slice(0,19).replace("T"," "))}</td>
+      <td class="${a.state==="ACTIVE"?"ok":(a.state==="REVOKED"?"err":"warn")}">${esc(a.state)}</td>
+      <td style="color:${a.sha16_present?"var(--txt-dim)":"var(--red)"}">${esc(a.sha16||"MISSING")}</td></tr>`).join("")
+      ||`<tr><td colspan="7" style="color:var(--txt-dim)">no ledger rows</td></tr>`;
+  }catch(e){
+    $("actRows").innerHTML=`<tr><td colspan="4" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

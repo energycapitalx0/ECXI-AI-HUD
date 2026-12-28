@@ -964,6 +964,14 @@ try:
 except Exception as _ops_exc:
     print(f"[hud] OPS lane UNAVAILABLE: {type(_ops_exc).__name__}: {_ops_exc}", flush=True)
 
+# APPROVALS lane (HITL inventory + ledger of record — read only).
+try:
+    from hud_approvals import router as approvals_router  # type: ignore
+    app.include_router(approvals_router)
+    print("[hud] APPROVALS lane mounted: /api/approvals (+ /ledger, /hitl, /grant=403)", flush=True)
+except Exception as _appr_exc:
+    print(f"[hud] APPROVALS lane UNAVAILABLE: {type(_appr_exc).__name__}: {_appr_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

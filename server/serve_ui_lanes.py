@@ -28,6 +28,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+import hud_approvals
 import hud_estate
 import hud_gates
 import hud_kali
@@ -50,6 +51,7 @@ app.include_router(hud_models.router)
 app.include_router(hud_rag.router)
 app.include_router(hud_gates.router)
 app.include_router(hud_ops.router)
+app.include_router(hud_approvals.router)
 
 
 @app.get("/")
@@ -68,6 +70,7 @@ def health() -> Response:
     rg = hud_rag.census()
     gt = hud_gates.census()
     ops = hud_ops.census()
+    ap = hud_approvals.census()
     return Response(content=json.dumps({
         "status": "ok",
         "lanes": {
@@ -80,6 +83,7 @@ def health() -> Response:
             "RAG": {"counts": rg["counts"]},
             "GATES": {"verdict": gt["verdict"], "counts": gt["counts"]},
             "OPS": {"counts": ops["counts"]},
+            "APPROVALS": {"counts": ap["counts"]},
         },
         "draft_only": True, "live_scan": False,
     }), media_type="application/json")
@@ -96,7 +100,7 @@ def main() -> None:
     a = ap.parse_args()
     print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
                       "lanes": ["KALI", "PENTAGI", "MALTEGO", "ESTATE", "SKILLS", "MODELS",
-                                "RAG", "GATES", "OPS"],
+                                "RAG", "GATES", "OPS", "APPROVALS"],
                       "series": "ECXI-AI-UI-LANES-20261228"}))
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
 

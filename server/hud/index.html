@@ -428,6 +428,17 @@ footer{
         READ ONLY · NO RESTART · DRAFT <a href="/hud/ops.html" target="_blank" style="color:var(--cyan)">OPERATIONS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>APPROVALS</span><span class="num">20</span></h2>
+      <div class="kv"><span>HITL actions</span><b id="apHitl">—</b></div>
+      <div class="kv"><span>Lanes gated</span><b id="apLanes">—</b></div>
+      <div class="kv"><span>Ledger rows</span><b id="apLedger">—</b></div>
+      <div class="kv"><span><span class="dot" id="apDot"></span>Active grants</span><b id="apActive">—</b></div>
+      <div id="approvalsList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Grant lane</span><b class="warn">REFUSED · HUMAN ACT</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        INVENTORY ONLY · LEDGER OF RECORD · DRAFT <a href="/hud/approvals.html" target="_blank" style="color:var(--cyan)">APPROVALS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -781,6 +792,21 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshApprovals(){
+  try{
+    const r=await fetch("/api/approvals"); const j=await r.json();
+    const c=j.counts||{}, led=j.ledger||{};
+    $("apHitl").textContent=c.hitl_actions??0;
+    $("apLanes").textContent=c.lanes_with_hitl??0;
+    $("apLedger").textContent=`${c.ledger_active??0} active / ${c.ledger_rows??0}`;
+    $("apActive").textContent=c.ledger_active??0;
+    $("apDot").className="dot "+((c.ledger_active||0)>0?"on":"off");
+    const acts=(j.hitl_actions||[]).slice(0,5);
+    $("approvalsList").innerHTML=acts.map(a=>
+      `<div class="kv"><span>${a.lane}</span><b>${(a.path||"").split("/").slice(-1)[0]}</b></div>`
+    ).join("")||"<div>—</div>";
+  }catch{ $("approvalsList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshOps(){
   try{
     const r=await fetch("/api/ops"); const j=await r.json();
@@ -952,7 +978,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -965,6 +991,7 @@ setInterval(refreshModels,120000);
 setInterval(refreshRag,120000);
 setInterval(refreshGates,60000);
 setInterval(refreshOps,30000);
+setInterval(refreshApprovals,120000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
