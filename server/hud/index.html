@@ -525,6 +525,17 @@ footer{
         SEAM CHECKS · UNKNOWN FAILS <a href="/hud/interop.html" target="_blank" style="color:var(--cyan)">INTEROP ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>OE</span><span class="num">29</span></h2>
+      <div class="kv"><span><span class="dot" id="oeDot"></span>Served</span><b id="oeState">—</b></div>
+      <div class="kv"><span>Declared surfaces</span><b id="oeDecl">—</b></div>
+      <div class="kv"><span>Lanes</span><b id="oeLanes">—</b></div>
+      <div class="kv"><span>Laws</span><b id="oeLaws">—</b></div>
+      <div id="oeList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Activate lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        DECLARED vs SERVED · DRAFT ONLY <a href="/hud/oe.html" target="_blank" style="color:var(--cyan)">OE ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -878,6 +889,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshOe(){
+  try{
+    const r=await fetch("/api/oe"); const j=await r.json(); const c=j.counts||{}, s=j.served||{}, l=j.laws||{};
+    $("oeState").textContent=s.state||"—";
+    $("oeDot").className="dot "+(c.served?"on":"off");
+    $("oeDecl").textContent=c.declared_surfaces??"—";
+    $("oeLanes").textContent=c.declared_lanes??"—";
+    $("oeLaws").textContent=l.ok?"clean":`${(l.violations||[]).length} violation(s)`;
+    $("oeLaws").className=l.ok?"ok":"err";
+    $("oeList").innerHTML=(j.top_lanes||[]).slice(0,3).map(x=>
+      `<div class="kv"><span style="text-align:left">${x.lane} · ${x.surfaces}</span></div>`).join("")
+      ||"<div class='kv'><span>—</span></div>";
+  }catch{ $("oeList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshInterop(){
   try{
     const r=await fetch("/api/interop"); const j=await r.json(); const c=j.counts||{};
@@ -1175,7 +1200,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();refreshIncidents();refreshInterop();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();refreshIncidents();refreshInterop();refreshOe();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1197,6 +1222,7 @@ setInterval(refreshReversed,60000);
 setInterval(refreshThin,60000);
 setInterval(refreshIncidents,60000);
 setInterval(refreshInterop,90000);
+setInterval(refreshOe,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

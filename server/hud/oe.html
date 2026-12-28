@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · OE</title>
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;--red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan)}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)}.kv b{color:var(--cyan);font-weight:500;text-align:right}
+.ok{color:var(--teal)!important}.err{color:var(--red)!important}.warn{color:var(--warn)!important}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}.tw table{min-width:520px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}a{color:var(--cyan)}code{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+</style></head><body>
+<header><h1>ECXI-AI · OE</h1><span class="badge">DECLARED vs SERVED</span>
+<span class="badge red">NO ACTIVATE · HITL</span>
+<span id="line" style="color:var(--txt-dim);font-size:11px">—</span>
+<a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a></header>
+<main>
+<section><h2>DECLARED</h2><div id="decBox"><div class="kv"><span>loading…</span></div></div>
+  <h2 style="margin-top:12px">TOP LANES</h2><div id="lanesBox" class="legend"></div></section>
+<section><h2>SERVED</h2><div id="srvBox"></div>
+  <h2 style="margin-top:12px">PROBES <span class="legend">bounded · GET only</span></h2>
+  <div class="tw"><table><thead><tr><th>PATH</th><th>CODE</th></tr></thead><tbody id="probeRows"></tbody></table></div></section>
+<section><h2>LAWS</h2><div id="lawBox"></div></section>
+<section style="grid-column:1/-1"><h2>HITL QUEUE</h2><div id="qBox" class="legend"></div></section>
+<footer>DECLARED COMES FROM THE REGISTRY · SERVED COMES FROM THREE LOOPBACK GETS · A SURFACE IN A FILE IS NEVER REPORTED LIVE<br>POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main><script>
+"use strict";const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+ try{
+  const j=await fetch("/api/oe").then(r=>r.json());
+  const c=j.counts||{}, d=j.declared||{}, s=j.served||{}, l=j.laws||{};
+  $("line").textContent=`${c.declared_surfaces} declared · ${c.declared_lanes} lanes · ${s.state} · laws ${l.ok?"clean":"VIOLATED"}`;
+  $("decBox").innerHTML=[["surfaces",c.declared_surfaces],["lanes",c.declared_lanes],
+      ["series",d.series],["POST surfaces",(j.methods||[]).filter(m=>m.method==="POST").map(m=>m.surfaces)[0]??0]]
+    .map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join("");
+  $("lanesBox").innerHTML=(j.top_lanes||[]).map(x=>`· ${esc(x.lane)}: ${x.surfaces}`).join("<br>");
+  $("srvBox").innerHTML=[["state",s.state],["base",s.base],["unknown -> 404",s.unknown_404_holds?"holds":"NO"]]
+    .map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b class="${b===false||b==="NO"?"err":""}">${esc(String(b))}</b></div>`).join("")+
+    `<div class="legend">${esc(s.state_reason||"")}</div>`;
+  $("probeRows").innerHTML=(s.probes||[]).map(p=>`<tr><td><code>${esc(p.path)}</code></td>
+    <td class="${p.code===200?"ok":p.code===404?"warn":"err"}">${esc(p.code==null?"ERR "+p.err:p.code)}</td></tr>`).join("");
+  const g=l.gates||{};
+  $("lawBox").innerHTML=Object.entries(g).map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b class="${v===true&&k.startsWith("no")?"ok":v===false&&k==="live"?"ok":""}">${esc(String(v))}</b></div>`).join("")+
+    (l.violations||[]).map(x=>`<div class="legend err">✕ ${esc(x)}</div>`).join("");
+  const q=j.queue||{};
+  $("qBox").innerHTML=q.available?`files ${q.count} · DNS mutate requests ${(q.dns_mutate_requests||[]).length}<br>${(q.files||[]).map(esc).join("<br>")||"—"}`:`${esc(q.note||"")} <code>${esc(q.path||"")}</code>`;
+ }catch(e){$("decBox").innerHTML=`<div class="err">lane unavailable: ${esc(e.message)}</div>`}
+}
+load();setInterval(load,60000);
+</script></body></html>

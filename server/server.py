@@ -1037,6 +1037,14 @@ try:
 except Exception as _io_exc:
     print(f"[hud] INTEROP lane UNAVAILABLE: {type(_io_exc).__name__}: {_io_exc}", flush=True)
 
+# OE lane: the operator-environment stub plane (declared vs served).
+try:
+    from hud_oe import router as oe_router  # type: ignore
+    app.include_router(oe_router)
+    print("[hud] OE lane mounted: /api/oe (+ /surfaces, /gates, /activate=403)", flush=True)
+except Exception as _oe_exc:
+    print(f"[hud] OE lane UNAVAILABLE: {type(_oe_exc).__name__}: {_oe_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

@@ -55,6 +55,7 @@ LANE_MODULES = {
     "APPROVALS": "hud_approvals", "AUDIT": "hud_audit", "OBSERVE": "hud_observe",
     "ALERTS": "hud_alerts", "DASHBOARD": "hud_dashboard", "REVERSED": "hud_reversed",
     "THIN": "hud_thin", "INCIDENTS": "hud_incidents", "INTEROP": "hud_interop",
+    "OE": "hud_oe",
 }
 
 

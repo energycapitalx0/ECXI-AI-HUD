@@ -68,6 +68,7 @@ LANES: Dict[str, tuple] = {
     "THIN": ("hud_thin", "/hud/thin.html", "/api/thin", True),
     "INCIDENTS": ("hud_incidents", "/hud/incidents.html", "/api/incidents", True),
     "INTEROP": ("hud_interop", "/hud/interop.html", "/api/interop", True),
+    "OE": ("hud_oe", "/hud/oe.html", "/api/oe", True),
 }
 
 _CACHE: Dict[str, Any] = {"ts": 0.0, "rollup": None}
@@ -201,6 +202,18 @@ def _st_alerts(c):
         f"{n['firing']} firing · highest {worst}")
 
 
+def _st_oe(c):
+    if not c:
+        return "unknown", "census unavailable"
+    n = c.get("counts") or {}
+    if n.get("law_violations"):
+        return "fail", f"{n['law_violations']} law violation(s) on the OE plane"
+    if not n.get("served"):
+        return "warn", f"{n.get('declared_surfaces')} declared · stub not listening (DARK)"
+    return "ok", (f"{n.get('declared_surfaces')} declared / {n.get('declared_lanes')} lanes · "
+                  f"served · unknown->404 {n.get('unknown_404')}")
+
+
 def _st_interop(c):
     if not c:
         return "unknown", "census unavailable"
@@ -249,7 +262,7 @@ STATUS: Dict[str, Callable[[Optional[dict]], tuple]] = {
     "SKILLS": _st_skills, "MODELS": _st_models, "RAG": _st_rag, "GATES": _st_gates,
     "OPS": _st_ops, "APPROVALS": _st_approvals, "AUDIT": _st_audit, "OBSERVE": _st_observe,
     "ALERTS": _st_alerts, "REVERSED": _st_reversed, "THIN": _st_thin,
-    "INCIDENTS": _st_incidents, "INTEROP": _st_interop,
+    "INCIDENTS": _st_incidents, "INTEROP": _st_interop, "OE": _st_oe,
 }
 
 
