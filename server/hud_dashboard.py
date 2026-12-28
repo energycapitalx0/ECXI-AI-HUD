@@ -68,7 +68,7 @@ LANES: Dict[str, tuple] = {
 }
 
 _CACHE: Dict[str, Any] = {"ts": 0.0, "rollup": None}
-TTL = 20.0
+TTL = 120.0
 
 
 def _now() -> str:

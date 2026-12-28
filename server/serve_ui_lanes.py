@@ -103,11 +103,30 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8751)
     a = ap.parse_args()
     _warm()
+    _refresher()
     print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
                       "lanes": ["KALI", "PENTAGI", "MALTEGO", "ESTATE", "SKILLS", "MODELS",
                                 "RAG", "GATES", "OPS", "APPROVALS", "AUDIT", "OBSERVE", "ALERTS", "DASHBOARD", "REVERSED"],
                       "series": "ECXI-AI-UI-LANES-20261228"}))
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
+
+
+def _refresher() -> None:
+    """Keep the roll-up warm: a 30-minute watchdog never hits a 20s TTL cache by luck."""
+    import threading
+    import time as _t
+
+    def loop() -> None:
+        while True:
+            _t.sleep(75)
+            try:
+                hud_dashboard.rollup(force=True)
+            except Exception:  # noqa: BLE001
+                pass
+
+    th = threading.Thread(target=loop, name="hud-rollup-refresher", daemon=True)
+    th.start()
+    return None
 
 
 def _warm() -> None:

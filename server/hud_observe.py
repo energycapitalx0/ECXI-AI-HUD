@@ -117,7 +117,7 @@ def load() -> Dict[str, Any]:
 
 _PORT_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
 _CONTAINER_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
-LIVE_TTL = 15.0
+LIVE_TTL = 30.0
 
 
 def ports() -> Dict[str, Any]:

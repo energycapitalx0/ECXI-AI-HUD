@@ -47,7 +47,7 @@ MAX_FILES = 40
 MAX_BYTES = 30_000_000
 _CACHE: Dict[str, tuple] = {}
 _CENSUS_CACHE: Dict[str, Any] = {"ts": 0.0, "digest": None, "data": None}
-CENSUS_TTL = 45.0
+CENSUS_TTL = 180.0
 
 
 def _now() -> str:
@@ -59,7 +59,7 @@ def _md5(p: Path) -> str:
 
 
 _CAND_CACHE: Dict[str, Any] = {"ts": 0.0, "paths": None}
-CAND_TTL = 45.0
+CAND_TTL = 180.0
 
 
 def candidates() -> List[Path]:
