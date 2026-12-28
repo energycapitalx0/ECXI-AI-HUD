@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · AUDIT</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+#verdict{font-size:12px;letter-spacing:1px;padding:3px 9px;border:1px solid var(--teal);color:var(--teal);border-radius:2px}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:640px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+code{color:var(--cyan)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · AUDIT</h1>
+  <span class="badge">PARITY ONLY</span>
+  <span class="badge red">NO SIGN · HITL</span>
+  <span id="verdict">—</span>
+  <span id="countLine" style="color:var(--txt-dim);font-size:11px"></span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>FINDINGS</h2>
+    <div id="findBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">DELIVERY</h2>
+    <div id="delBox"></div>
+  </section>
+
+  <section>
+    <h2>CHAIN</h2>
+    <div id="chainBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">PACK LINEAGE</h2>
+    <div id="packBox"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>REGISTRY PLANES <span id="regPill" class="pill">—</span></h2>
+    <div id="regBox"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>COMMITS <span id="cCount" class="pill">—</span></h2>
+    <div class="legend">The wiring order, newest first. A lane that was never committed does not exist.</div>
+    <div class="tw"><table>
+      <thead><tr><th>SHA</th><th>SUBJECT</th><th>AT</th></tr></thead>
+      <tbody id="cRows"><tr><td colspan="3" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>RECEIPTS <span id="rCount" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>NAME</th><th>WORKING MD5</th><th>DELIVERY MD5</th><th>PARITY</th></tr></thead>
+      <tbody id="rRows"><tr><td colspan="4" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY · NO SIGNING FROM THIS SURFACE · PARITY CHECKED, NOT ASSUMED · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const j=await fetch("/api/audit").then(r=>r.json());
+    const c=j.counts||{}, ch=j.chain||{}, rc=j.receipts||{}, pk=j.packs||{}, rg=j.registers||{}, dl=j.delivery||{};
+    const bad=(c.findings||0)>0;
+    $("verdict").textContent=j.verdict||"—";
+    $("verdict").style.borderColor=bad?"var(--red)":"var(--teal)";
+    $("verdict").style.color=bad?"var(--red)":"var(--teal)";
+    $("countLine").textContent=`${c.commits||0} commits · ${c.receipts_working||0} receipts · ${c.delivery_entries||0} delivery entries`;
+
+    $("findBox").innerHTML=(j.findings||[]).map(f=>
+      `<div class="kv"><span style="text-align:left;color:var(--warn)">${esc(f)}</span></div>`).join("")
+      ||`<div class="kv"><span class="ok">no findings — every parity check agrees</span></div>`;
+
+    $("delBox").innerHTML=
+      `<div class="kv"><span>Path</span><b style="font-size:11px">${esc(dl.path||"")}</b></div>`+
+      `<div class="kv"><span>Entries</span><b>${dl.entries??"—"}</b></div>`+
+      `<div class="kv"><span>Manifest md5</span><b style="font-size:11px">${esc((dl.manifest_md5||"").slice(0,16))}</b></div>`+
+      `<div class="legend">${esc(dl.tag_line||"")}</div>`;
+
+    $("chainBox").innerHTML=
+      `<div class="kv"><span>HEAD</span><b>${esc(ch.head_short||"—")}</b></div>`+
+      `<div class="kv"><span>Floor REPO-HEAD</span><b>${esc((ch.floor_head||"none").slice(0,7))}</b></div>`+
+      `<div class="kv"><span>Head matches floor</span><b class="${ch.floor_head_matches?"ok":"err"}">${ch.floor_head_matches?"YES":"NO"}</b></div>`+
+      `<div class="kv"><span>Working tree</span><b class="${ch.working_tree_clean?"ok":"warn"}">${ch.working_tree_clean?"clean":"dirty"}</b></div>`;
+
+    $("packBox").innerHTML=(pk.lineage||[]).map(l=>
+      `<div class="kv"><span>${esc(l.pack)}${l.current?" ▸ current":""}</span><b style="font-size:10px">${esc((l.pack_md5||"").slice(0,10))}</b></div>`
+    ).join("")+`<div class="legend">${esc(pk.note||"")}</div>`;
+
+    $("regPill").textContent=rg.verdict||"—";
+    $("regPill").className="pill "+((rg.verdict||"").includes("IN SYNC")?"on":"off");
+    $("regBox").innerHTML=
+      Object.entries(rg.planes||{}).map(([k,v])=>
+        `<div class="kv"><span>${esc(k)}</span><b>${v.count} files</b></div>`).join("")+
+      `<div class="kv"><span>Common</span><b class="ok">${rg.common??0}</b></div>`+
+      `<div class="kv"><span>Differing</span><b class="${(rg.mismatched||[]).length?"err":"ok"}">${(rg.mismatched||[]).length}</b></div>`+
+      `<div class="legend">only on plane 1: ${esc((rg.only_first||[]).join(", ")||"—")}</div>`;
+
+    $("cCount").textContent=ch.commit_count_shown??0;
+    $("cRows").innerHTML=(ch.commits||[]).map(x=>`<tr>
+      <td><code>${esc(x.short)}</code></td><td>${esc(x.subject)}</td>
+      <td style="color:var(--txt-dim)">${esc((x.at||"").slice(0,19).replace("T"," "))}</td></tr>`).join("")
+      ||`<tr><td colspan="3" style="color:var(--txt-dim)">no commits</td></tr>`;
+
+    const wmap={}; (rc.working_floor?.receipts||[]).forEach(r=>wmap[r.name]=r.md5);
+    const dmap={}; (rc.delivery_floor?.receipts||[]).forEach(r=>dmap[r.name]=r.md5);
+    const names=[...new Set([...Object.keys(wmap),...Object.keys(dmap)])].sort();
+    $("rCount").textContent=names.length;
+    $("rRows").innerHTML=names.map(n=>{
+      const ok=wmap[n]&&dmap[n]&&wmap[n]===dmap[n];
+      return `<tr><td>${esc(n)}</td>
+        <td style="color:var(--txt-dim)">${esc((wmap[n]||"—").slice(0,12))}</td>
+        <td style="color:var(--txt-dim)">${esc((dmap[n]||"—").slice(0,12))}</td>
+        <td class="${ok?"ok":"err"}">${ok?"MATCH":"DIFF"}</td></tr>`;}).join("")
+      ||`<tr><td colspan="4" style="color:var(--txt-dim)">no receipts</td></tr>`;
+  }catch(e){
+    $("cRows").innerHTML=`<tr><td colspan="3" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

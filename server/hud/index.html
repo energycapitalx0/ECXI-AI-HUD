@@ -439,6 +439,17 @@ footer{
         INVENTORY ONLY · LEDGER OF RECORD · DRAFT <a href="/hud/approvals.html" target="_blank" style="color:var(--cyan)">APPROVALS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>AUDIT</span><span class="num">21</span></h2>
+      <div class="kv"><span>Verdict</span><b id="auVerdict">—</b></div>
+      <div class="kv"><span><span class="dot" id="auDot"></span>Commits</span><b id="auCommits">—</b></div>
+      <div class="kv"><span>Receipt parity</span><b id="auReceipts">—</b></div>
+      <div class="kv"><span>Head vs floor</span><b id="auHead">—</b></div>
+      <div id="auditList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Sign lane</span><b class="warn">REFUSED · HUMAN ACT</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        PARITY ONLY · NO SIGN · DRAFT <a href="/hud/audit.html" target="_blank" style="color:var(--cyan)">EVIDENCE ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -792,6 +803,21 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshAudit(){
+  try{
+    const r=await fetch("/api/audit"); const j=await r.json();
+    const c=j.counts||{}, ch=j.chain||{}, rc=j.receipts||{};
+    $("auVerdict").textContent=j.verdict||"—";
+    $("auDot").className="dot "+((c.findings||0)?"off":"on");
+    $("auCommits").textContent=c.commits??0;
+    $("auReceipts").textContent=`${(rc.parity||{}).common??0} · ${((rc.parity||{}).verdict||"").replace("RECEIPT PARITY ","")}`;
+    $("auHead").textContent=ch.floor_head_matches?"MATCH":"MISMATCH";
+    const fs=j.findings||[];
+    $("auditList").innerHTML=fs.slice(0,4).map(f=>
+      `<div class="kv"><span style="text-align:left">${f.slice(0,52)}</span></div>`).join("")
+      ||"<div class='kv'><span class='ok'>no findings</span></div>";
+  }catch{ $("auditList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshApprovals(){
   try{
     const r=await fetch("/api/approvals"); const j=await r.json();
@@ -978,7 +1004,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -992,6 +1018,7 @@ setInterval(refreshRag,120000);
 setInterval(refreshGates,60000);
 setInterval(refreshOps,30000);
 setInterval(refreshApprovals,120000);
+setInterval(refreshAudit,120000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

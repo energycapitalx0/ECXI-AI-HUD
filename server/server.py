@@ -972,6 +972,14 @@ try:
 except Exception as _appr_exc:
     print(f"[hud] APPROVALS lane UNAVAILABLE: {type(_appr_exc).__name__}: {_appr_exc}", flush=True)
 
+# AUDIT lane (evidence parity: repo head, receipts, pack lineage, registry planes).
+try:
+    from hud_audit import router as audit_router  # type: ignore
+    app.include_router(audit_router)
+    print("[hud] AUDIT lane mounted: /api/audit (+ /chain, /receipts, /packs, /registers, /sign=403)", flush=True)
+except Exception as _audit_exc:
+    print(f"[hud] AUDIT lane UNAVAILABLE: {type(_audit_exc).__name__}: {_audit_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:
