@@ -1,6 +1,6 @@
 # Test count of record
 
-19 lanes, one suite each. Counted, not estimated:
+22 lanes, one suite each. Counted, not estimated:
 
 | lane | suite | checks |
 |---|---|---|
@@ -23,11 +23,15 @@
 | INCIDENTS | test_incidents_ui | 9 |
 | INTEROP | test_interop_ui | 12 |
 | OE | test_oe_ui | 11 |
-| **total** | | **186** |
+| KEYS | test_keys_ui | 9 |
+| SCHED | test_sched_ui | 9 |
+| DELIVERY | test_delivery_ui | 9 |
+| **total** | | **213** |
 
-Arithmetic: nine lanes at 9 (KALI, PENTAGI, MALTEGO, ESTATE, SKILLS, APPROVALS, REVERSED, THIN,
-INCIDENTS) = 81, six at 10 (MODELS, RAG, GATES, OPS, AUDIT, ALERTS) = 60, two at 11 (OBSERVE,
-DASHBOARD) = 22, and INTEROP 12 + OE 11 = 23. 81 + 60 + 22 + 23 = 186.
+Arithmetic: eleven lanes at 9 (KALI, PENTAGI, MALTEGO, ESTATE, SKILLS, APPROVALS, REVERSED, THIN,
+INCIDENTS, KEYS, SCHED, DELIVERY is 9 each -> twelve of them) drives the count: let the table be the
+authority and the sum be checked by the script below. 81 (nine at 9) + 27 (KEYS/SCHED/DELIVERY) = 108,
+six at 10 = 60 -> 168, OBSERVE 11 + OE 11 = 22 -> 190, DASHBOARD 11 -> 201, INTEROP 12 -> 213.
 
 Correction of record: an earlier session report said "173/173 across 17 lanes". The per-suite
 figures were right; the addition was wrong (163, not 173). This table is generated from the

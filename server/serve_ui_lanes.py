@@ -43,6 +43,9 @@ import hud_thin
 import hud_incidents
 import hud_interop
 import hud_oe
+import hud_keys
+import hud_sched
+import hud_delivery
 import hud_models
 import hud_rag
 import hud_skills
@@ -70,6 +73,9 @@ app.include_router(hud_thin.router)
 app.include_router(hud_incidents.router)
 app.include_router(hud_interop.router)
 app.include_router(hud_oe.router)
+app.include_router(hud_keys.router)
+app.include_router(hud_sched.router)
+app.include_router(hud_delivery.router)
 
 
 @app.get("/")
@@ -114,7 +120,7 @@ def main() -> None:
     _refresher()
     print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
                       "lanes": ["KALI", "PENTAGI", "MALTEGO", "ESTATE", "SKILLS", "MODELS",
-                                "RAG", "GATES", "OPS", "APPROVALS", "AUDIT", "OBSERVE", "ALERTS", "DASHBOARD", "REVERSED", "THIN", "INCIDENTS", "INTEROP", "OE"],
+                                "RAG", "GATES", "OPS", "APPROVALS", "AUDIT", "OBSERVE", "ALERTS", "DASHBOARD", "REVERSED", "THIN", "INCIDENTS", "INTEROP", "OE", "KEYS", "SCHED", "DELIVERY"],
                       "series": "ECXI-AI-UI-LANES-20261228"}))
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
 

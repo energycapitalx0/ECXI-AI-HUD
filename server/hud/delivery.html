@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · DELIVERY</title>
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;--red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color::var(--cyan)}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)}.kv b{color:var(--cyan);font-weight:500;text-align:right}
+.ok{color:var(--teal)!important}.err{color:var(--red)!important}.warn{color:var(--warn)!important}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}.tw table{min-width:600px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}a{color:var(--cyan)}code{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+</style></head><body>
+<header><h1>ECXI-AI · DELIVERY</h1><span class="badge">FLOORS · SEALED OR NOT</span><span class="badge red">NO SEAL FROM CONSOLE</span>
+<span id="line" style="color:var(--txt-dim);font-size:11px">—</span>
+<a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a></header>
+<main><section><h2>STATES</h2><div id="cBox"><div class="kv"><span>loading…</span></div></div>
+<div class="legend">SEALED = manifest verifies and a tag exists · UNTAGGED = verifies, no tag ·
+DRIFT = manifest disagrees with disk · UNSEALED = no manifest, so a folder rather than a delivery</div></section>
+<section><h2>PROBE</h2><div class="legend">NAS parity is opt-in:
+<a href="/api/delivery?probe=1">?probe=1</a> shells out to ssh, one <code>md5sum -c</code> per floor.</div>
+<div id="note" class="legend"></div></section>
+<section style="grid-column:1/-1"><h2>FLOORS <span id="pill" class="legend"></span></h2>
+<div class="tw"><table><thead><tr><th>DATE</th><th>PID</th><th>STATE</th><th>ENTRIES</th><th>OK</th><th>BAD</th><th>TAG</th><th>TAG=MANIFEST</th><th>HEAD</th><th>MB</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>DELIVERY · READ ONLY · DRAFT<br>POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main><script>
+"use strict";const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+ try{
+  const j=await fetch("/api/delivery").then(r=>r.json()); const c=j.counts||{};
+  $("line").textContent=`${c.floors} floor(s) · ${c.sealed} sealed · ${c.untagged} untagged · ${c.drift} drift · ${c.unsealed} unsealed`;
+  $("cBox").innerHTML=[["floors",c.floors],["sealed",c.sealed],["untagged",c.untagged],["drift",c.drift],
+    ["unsealed",c.unsealed],["days scanned",c.days_scanned],["entries",c.entries_total],["NAS probed",c.probed_nas]]
+    .map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b class="${(a==="drift"||a==="unsealed")&&b?"err":"ok"}">${esc(String(b))}</b></div>`).join("");
+  $("note").textContent=j.note||""; $("pill").textContent=`· ${c.floors}`;
+  $("rows").innerHTML=(j.floors||[]).map(f=>`<tr><td>${esc(f.date)}</td><td>${esc(f.pid)}</td>
+    <td class="${f.state==="SEALED"?"ok":f.state==="DRIFT"||f.state==="UNSEALED"?"err":"warn"}">${esc(f.state)}</td>
+    <td>${esc(f.entries??"—")}</td><td class="ok">${esc(f.ok??"—")}</td><td class="${f.bad?"err":"ok"}">${esc(f.bad??"—")}</td>
+    <td>${(f.tags||[]).length}</td><td class="${f.tag_matches_manifest===false?"warn":"ok"}">${esc(f.tag_matches_manifest==null?"—":String(f.tag_matches_manifest))}</td>
+    <td class="legend">${esc(f.repo_head||"—")}</td><td>${esc(f.size_mb)}</td></tr>`).join("");
+ }catch(e){$("cBox").innerHTML=`<div class="err">lane unavailable: ${esc(e.message)}</div>`}
+}
+load();setInterval(load,120000);
+</script></body></html>

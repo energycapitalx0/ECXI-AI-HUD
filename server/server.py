@@ -1045,6 +1045,30 @@ try:
 except Exception as _oe_exc:
     print(f"[hud] OE lane UNAVAILABLE: {type(_oe_exc).__name__}: {_oe_exc}", flush=True)
 
+# KEYS lane (names + booleans; no secret value is ever read).
+try:
+    from hud_keys import router as keys_router  # type: ignore
+    app.include_router(keys_router)
+    print("[hud] KEYS lane mounted: /api/keys (+ /ssh, /env, /rotate=403)", flush=True)
+except Exception as _k_exc:
+    print(f"[hud] KEYS lane UNAVAILABLE: {type(_k_exc).__name__}: {_k_exc}", flush=True)
+
+# SCHED lane (timers and the evidence of execution; prompts never emitted).
+try:
+    from hud_sched import router as sched_router  # type: ignore
+    app.include_router(sched_router)
+    print("[hud] SCHED lane mounted: /api/sched (+ /jobs, /executions, /run=403)", flush=True)
+except Exception as _s_exc:
+    print(f"[hud] SCHED lane UNAVAILABLE: {type(_s_exc).__name__}: {_s_exc}", flush=True)
+
+# DELIVERY lane (floors: sealed, untagged, drift, unsealed).
+try:
+    from hud_delivery import router as delivery_router  # type: ignore
+    app.include_router(delivery_router)
+    print("[hud] DELIVERY lane mounted: /api/delivery (+ /date/..., /seal=403)", flush=True)
+except Exception as _d_exc:
+    print(f"[hud] DELIVERY lane UNAVAILABLE: {type(_d_exc).__name__}: {_d_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

@@ -69,6 +69,9 @@ LANES: Dict[str, tuple] = {
     "INCIDENTS": ("hud_incidents", "/hud/incidents.html", "/api/incidents", True),
     "INTEROP": ("hud_interop", "/hud/interop.html", "/api/interop", True),
     "OE": ("hud_oe", "/hud/oe.html", "/api/oe", True),
+    "KEYS": ("hud_keys", "/hud/keys.html", "/api/keys", True),
+    "SCHED": ("hud_sched", "/hud/sched.html", "/api/sched", True),
+    "DELIVERY": ("hud_delivery", "/hud/delivery.html", "/api/delivery", True),
 }
 
 _CACHE: Dict[str, Any] = {"ts": 0.0, "rollup": None}
@@ -202,6 +205,37 @@ def _st_alerts(c):
         f"{n['firing']} firing · highest {worst}")
 
 
+def _st_keys(c):
+    if not c:
+        return "unknown", "census unavailable"
+    n = c.get("counts") or {}
+    if n.get("problems"):
+        return "warn", f"{n['problems']} key problem(s) · {n.get('ssh_private')} private keys"
+    return "ok", (f"{n.get('ssh_private')} private / {n.get('ssh_public')} public · "
+                  f"{n.get('env_names')} env names · values read 0")
+
+
+def _st_sched(c):
+    if not c:
+        return "unknown", "census unavailable"
+    n = c.get("counts") or {}
+    if n.get("failing"):
+        return "fail", f"{n['failing']} job(s) failing"
+    return "ok", (f"{n.get('jobs')} jobs · {n.get('enabled')} enabled · "
+                  f"{n.get('paused')} paused · {n.get('never_ran')} never ran")
+
+
+def _st_delivery(c):
+    if not c:
+        return "unknown", "census unavailable"
+    n = c.get("counts") or {}
+    if n.get("drift") or n.get("unsealed"):
+        return "fail", f"{n.get('drift')} drift · {n.get('unsealed')} unsealed"
+    if n.get("untagged"):
+        return "warn", f"{n.get('untagged')} untagged of {n.get('floors')}"
+    return "ok", f"{n.get('sealed')}/{n.get('floors')} floors sealed"
+
+
 def _st_oe(c):
     if not c:
         return "unknown", "census unavailable"
@@ -263,6 +297,7 @@ STATUS: Dict[str, Callable[[Optional[dict]], tuple]] = {
     "OPS": _st_ops, "APPROVALS": _st_approvals, "AUDIT": _st_audit, "OBSERVE": _st_observe,
     "ALERTS": _st_alerts, "REVERSED": _st_reversed, "THIN": _st_thin,
     "INCIDENTS": _st_incidents, "INTEROP": _st_interop, "OE": _st_oe,
+    "KEYS": _st_keys, "SCHED": _st_sched, "DELIVERY": _st_delivery,
 }
 
 

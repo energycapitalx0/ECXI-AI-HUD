@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · SCHED</title>
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;--red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color::var(--cyan)}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)}.kv b{color:var(--cyan);font-weight:500;text-align:right}
+.ok{color:var(--teal)!important}.err{color:var(--red)!important}.warn{color:var(--warn)!important}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}.tw table{min-width:600px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}a{color:var(--cyan)}code{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+</style></head><body>
+<header><h1>ECXI-AI · SCHED</h1><span class="badge">TIMERS + EVIDENCE</span><span class="badge red">NO RUN FROM CONSOLE</span>
+<span id="line" style="color:var(--txt-dim);font-size:11px">—</span>
+<a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a></header>
+<main><section><h2>COUNTS</h2><div id="cBox"><div class="kv"><span>loading…</span></div></div></section>
+<section><h2>WHY THIS LANE</h2><div class="legend">A job can be enabled and never have run; a pause can be
+deliberate. Prompts are counted, never printed (<code>prompts_emitted</code> is a constant zero).</div>
+<div id="jBox" class="legend"></div></section>
+<section style="grid-column:1/-1"><h2>JOBS</h2>
+<div class="tw"><table><thead><tr><th>NAME</th><th>SCHEDULE</th><th>ENABLED</th><th>LAST</th><th>AGE (min)</th><th>NEXT IN (min)</th><th>REPEAT</th><th>DELIVER</th><th>PROMPT</th></tr></thead><tbody id="jobRows"></tbody></table></div></section>
+<section style="grid-column:1/-1"><h2>EXECUTIONS <span class="legend">from executions.db — the only proof a leg ran</span></h2>
+<div class="tw"><table><thead><tr><th>JOB</th><th>STATUS</th><th>N</th></tr></thead><tbody id="execRows"></tbody></table></div></section>
+<footer>SCHED · READ ONLY · DRAFT<br>POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main><script>
+"use strict";const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+ try{
+  const j=await fetch("/api/sched").then(r=>r.json()); const c=j.counts||{};
+  $("line").textContent=`${c.jobs} jobs · ${c.enabled} enabled · ${c.paused} paused · ${c.never_ran} never ran · prompts emitted ${c.prompts_emitted}`;
+  $("cBox").innerHTML=[["jobs",c.jobs],["enabled",c.enabled],["paused",c.paused],["never ran",c.never_ran],
+    ["failing",c.failing],["executions recorded",c.executions_recorded],["prompts emitted",c.prompts_emitted]]
+    .map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b class="${a==="never_ran"&&b?"warn":a==="failing"&&b?"err":"ok"}">${esc(String(b))}</b></div>`).join("");
+  const rows=((j.jobs||{{}}).jobs)||[];
+  $("jBox").innerHTML=rows.filter(r=>!r.enabled).map(r=>`paused: <b>${esc(r.name)}</b> — ${esc(r.paused_reason||"no reason recorded")}`).join("<br>")||"no paused jobs";
+  $("jobRows").innerHTML=rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.schedule)}</td>
+    <td class="${r.enabled?"ok":"warn"}">${r.enabled?"yes":"PAUSED"}</td>
+    <td class="${r.last_status==="ok"?"ok":r.last_status?"err":"warn"}">${esc(r.last_status||"never")}</td>
+    <td>${esc(r.last_run_age_min??"—")}</td><td>${esc(r.next_run_in_min??"—")}</td>
+    <td>${esc(r.repeat_completed??0)}/${esc(r.repeat_times??"∞")}</td><td>${esc(r.deliver)}</td>
+    <td class="legend">${r.prompt_present?"present":"none"}</td></tr>`).join("");
+  $("execRows").innerHTML=(((j.executions||{{}}).by_job)||[]).map(r=>`<tr><td>${esc(r.job_id)}</td>
+    <td class="${r.status==="completed"||r.status==="ok"?"ok":"warn"}">${esc(r.status)}</td><td>${esc(r.n)}</td></tr>`).join("");
+ }catch(e){$("cBox").innerHTML=`<div class="err">lane unavailable: ${esc(e.message)}</div>`}
+}
+load();setInterval(load,60000);
+</script></body></html>

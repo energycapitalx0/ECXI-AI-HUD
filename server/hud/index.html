@@ -537,6 +537,28 @@ footer{
       </div>
     </div>
   </div>
+    <div class="panel"><h2><span>KEYS</span><span class="num">30</span></h2>
+      <div class="kv"><span><span class="dot" id="keysDot"></span>State</span><b id="keysState">—</b></div>
+      <div id="keysList"><div class="kv"><span>loading…</span></div></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        <a href="/hud/keys.html" target="_blank" style="color:var(--cyan)">KEYS ↗</a>
+      </div>
+    </div>
+    <div class="panel"><h2><span>SCHED</span><span class="num">31</span></h2>
+      <div class="kv"><span><span class="dot" id="schedDot"></span>State</span><b id="schedState">—</b></div>
+      <div id="schedList"><div class="kv"><span>loading…</span></div></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        <a href="/hud/sched.html" target="_blank" style="color:var(--cyan)">SCHED ↗</a>
+      </div>
+    </div>
+    <div class="panel"><h2><span>DELIVERY</span><span class="num">32</span></h2>
+      <div class="kv"><span><span class="dot" id="deliveryDot"></span>State</span><b id="deliveryState">—</b></div>
+      <div id="deliveryList"><div class="kv"><span>loading…</span></div></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        <a href="/hud/delivery.html" target="_blank" style="color:var(--cyan)">DELIVERY ↗</a>
+      </div>
+    </div>
+  </div>
 
   <div id="holoStage"></div>
 
@@ -889,6 +911,33 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshKeys(){
+  try{ const j=await fetch("/api/keys").then(r=>r.json()); const c=j.counts||{};
+    $("keysState").textContent=`${c.ssh_private} priv · ${c.env_names} env · ${c.problems} issue(s)`;
+    $("keysDot").className="dot "+(c.problems?"off":"on");
+    $("keysList").innerHTML=(j.problems||[]).slice(0,2).map(p=>
+      `<div class="kv"><span style="text-align:left;color:var(--warn)">${String(p).slice(0,44)}</span></div>`).join("")
+      ||"<div class='kv'><span>no problems</span></div>";
+  }catch{ $("keysList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
+async function refreshSched(){
+  try{ const j=await fetch("/api/sched").then(r=>r.json()); const c=j.counts||{};
+    $("schedState").textContent=`${c.enabled}/${c.jobs} on · ${c.paused} paused`;
+    $("schedDot").className="dot "+(c.failing?"off":"on");
+    $("schedList").innerHTML=((j.jobs||{}).jobs||[]).slice(0,3).map(x=>
+      `<div class="kv"><span style="text-align:left">${String(x.name).slice(0,22)} · ${x.enabled?"on":"PAUSED"}</span></div>`).join("")
+      ||"<div class='kv'><span>no jobs</span></div>";
+  }catch{ $("schedList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
+async function refreshDelivery(){
+  try{ const j=await fetch("/api/delivery").then(r=>r.json()); const c=j.counts||{};
+    $("deliveryState").textContent=`${c.sealed}/${c.floors} sealed`;
+    $("deliveryDot").className="dot "+((c.drift||c.unsealed)?"off":"on");
+    $("deliveryList").innerHTML=(j.floors||[]).slice(0,3).map(f=>
+      `<div class="kv"><span style="text-align:left">${f.date}/${f.pid} · ${f.state}</span></div>`).join("")
+      ||"<div class='kv'><span>no floors</span></div>";
+  }catch{ $("deliveryList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshOe(){
   try{
     const r=await fetch("/api/oe"); const j=await r.json(); const c=j.counts||{}, s=j.served||{}, l=j.laws||{};
@@ -1200,7 +1249,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();refreshIncidents();refreshInterop();refreshOe();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();refreshIncidents();refreshInterop();refreshOe();refreshKeys();refreshSched();refreshDelivery();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1223,6 +1272,9 @@ setInterval(refreshThin,60000);
 setInterval(refreshIncidents,60000);
 setInterval(refreshInterop,90000);
 setInterval(refreshOe,60000);
+setInterval(refreshKeys,120000);
+setInterval(refreshSched,60000);
+setInterval(refreshDelivery,120000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
