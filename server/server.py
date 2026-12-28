@@ -988,6 +988,14 @@ try:
 except Exception as _obs_exc:
     print(f"[hud] OBSERVE lane UNAVAILABLE: {type(_obs_exc).__name__}: {_obs_exc}", flush=True)
 
+# ALERTS lane (rules over the live lane censuses; no store, no ack).
+try:
+    from hud_alerts import router as alerts_router  # type: ignore
+    app.include_router(alerts_router)
+    print("[hud] ALERTS lane mounted: /api/alerts (+ /rules, /ack=403)", flush=True)
+except Exception as _al_exc:
+    print(f"[hud] ALERTS lane UNAVAILABLE: {type(_al_exc).__name__}: {_al_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

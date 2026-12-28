@@ -1,0 +1,31 @@
+{
+ "schema": "ecxi.ai.hud.alerts.rules.v1",
+ "object": "ALERT RULES — ECXI-AI HUD",
+ "note": "Declarative metadata (id/title/severity/owner_action). The CONDITIONS live in hud_alerts.py as one function per rule id; a rule whose condition cannot be evaluated reports UNKNOWN rather than passing silently.",
+ "rules": [
+  {"id": "SWITCH-ON", "title": "PRODSWITCH is ON", "severity": "critical", "source": "GATES",
+   "owner_action": "confirm the productization order and the receipt that opened it"},
+  {"id": "LANE-OPEN", "title": "A HUD lane is not closed", "severity": "critical", "source": "GATES",
+   "owner_action": "inspect the lane's own flags; a mutating lane must not be left open"},
+  {"id": "UNIT-FAILED", "title": "Estate systemd unit failed", "severity": "critical", "source": "OPS",
+   "owner_action": "read journalctl for the unit and decide restart vs rollback"},
+  {"id": "NO-HEARTBEAT", "title": "No live gateway heartbeat", "severity": "critical", "source": "OBSERVE",
+   "owner_action": "check the gateway process and state.db heartbeat writer"},
+  {"id": "AGENT-PUBLIC", "title": "Agent gateway bound to a public address", "severity": "high", "source": "OBSERVE",
+   "owner_action": "firewall, rebind to loopback, or record a deliberate exposure decision"},
+  {"id": "AUDIT-FINDINGS", "title": "Audit parity findings open", "severity": "medium", "source": "AUDIT",
+   "owner_action": "resolve the named parity gap (floor head, receipts, registry planes)"},
+  {"id": "LEDGER-SHA", "title": "Approval ledger rows without sha16", "severity": "medium", "source": "APPROVALS",
+   "owner_action": "hash the named approval rows and record their revocation state"},
+  {"id": "HEARTBEAT-STALE", "title": "Stale gateway heartbeats", "severity": "low", "source": "OBSERVE",
+   "owner_action": "prune dead backend rows from gateway_heartbeats"},
+  {"id": "SKILLS-DRIFT", "title": "Skill tree drifted from the registry", "severity": "medium", "source": "SKILLS",
+   "owner_action": "re-cut the pack or restore the drifted file"},
+  {"id": "CRON-FAILING", "title": "Scheduler job not reporting ok", "severity": "medium", "source": "OPS",
+   "owner_action": "read the job's last_error and last_dispatch"},
+  {"id": "DISK-HIGH", "title": "Filesystem at or above 90%", "severity": "high", "source": "OPS",
+   "owner_action": "prune floors/build trees or extend the volume"},
+  {"id": "MEM-HIGH", "title": "Memory at or above 90%", "severity": "high", "source": "OBSERVE",
+   "owner_action": "identify the consumer; restart the container with the largest footprint"}
+ ]
+}

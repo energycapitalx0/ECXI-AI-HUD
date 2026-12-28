@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · ALERTS</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+#highest{font-size:12px;letter-spacing:2px;padding:3px 9px;border:1px solid var(--teal);color:var(--teal);border-radius:2px}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:720px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+code{color:var(--cyan)}
+.sev-critical{color:var(--red)} .sev-high{color:var(--warn)}
+.sev-medium{color:var(--cyan)} .sev-low{color:var(--txt-dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · ALERTS</h1>
+  <span class="badge">RULES OVER LIVE SIGNALS</span>
+  <span class="badge red">NO STORE · NO ACK · HITL</span>
+  <span id="highest">—</span>
+  <span id="countLine" style="color:var(--txt-dim);font-size:11px"></span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>SUMMARY</h2>
+    <div id="sumBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">STORE</h2>
+    <div id="storeBox" class="legend"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>FIRING <span id="firePill" class="pill">—</span></h2>
+    <div class="legend">Each row is a rule whose condition is true right now, evaluated against the live
+      census of its source lane. <code>since</code> is first-seen in this process — there is no alert store.</div>
+    <div class="tw"><table>
+      <thead><tr><th>SEV</th><th>RULE</th><th>SOURCE</th><th>EVIDENCE</th><th>SINCE</th><th>OWNER ACTION</th></tr></thead>
+      <tbody id="fireRows"><tr><td colspan="6" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>ALL RULES <span id="allPill" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>STATE</th><th>SEV</th><th>RULE</th><th>TITLE</th><th>EVIDENCE</th></tr></thead>
+      <tbody id="allRows"><tr><td colspan="5" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY · NO ACKNOWLEDGE / NO SILENCE FROM THIS SURFACE · UNREADABLE SOURCE = UNKNOWN, NEVER OK · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(attempt){
+  attempt=attempt||0;
+  try{
+    if(attempt===0){ $("fireRows").innerHTML=`<tr><td colspan="6" style="color:var(--txt-dim)">evaluating rules…</td></tr>`; }
+    const j=await fetch("/api/alerts").then(r=>r.json());
+    const c=j.counts||{}, st=j.store||{};
+    const col={critical:"var(--red)",high:"var(--warn)",medium:"var(--cyan)",low:"var(--txt-dim)",none:"var(--teal)"}[j.highest||"none"];
+    $("highest").textContent=(j.highest||"none").toUpperCase();
+    $("highest").style.color=col; $("highest").style.borderColor=col;
+    $("countLine").textContent=`${c.firing||0} firing / ${c.rules||0} rules · ${c.unknown||0} unknown`;
+
+    $("sumBox").innerHTML=
+      ["critical","high","medium","low"].map(s=>
+        `<div class="kv"><span>${s}</span><b class="sev-${s}">${c[s]??0}</b></div>`).join("")+
+      `<div class="kv"><span>OK</span><b class="ok">${c.ok??0}</b></div>`+
+      `<div class="kv"><span>Unknown</span><b class="${(c.unknown||0)?"warn":"ok"}">${c.unknown??0}</b></div>`;
+    $("storeBox").innerHTML=`persisted: ${st.persisted?"yes":"NO"}<br>${esc(st.note||"")}<br>acknowledgement: ${esc(st.acknowledgement||"")}`;
+
+    $("firePill").textContent=(j.firing||[]).length;
+    $("fireRows").innerHTML=(j.firing||[]).map(a=>`<tr>
+      <td class="sev-${esc(a.severity)}">${esc((a.severity||"").toUpperCase())}</td>
+      <td><code>${esc(a.id)}</code></td><td>${esc(a.source)}</td>
+      <td style="color:var(--txt-dim)">${esc(a.evidence)}</td>
+      <td>${a.age_s!=null?a.age_s+"s":"—"}</td>
+      <td style="color:var(--txt-dim)">${esc(a.owner_action||"")}</td></tr>`).join("")
+      ||`<tr><td colspan="6" class="ok">nothing firing</td></tr>`;
+
+    $("allPill").textContent=(j.alerts||[]).length;
+    $("allRows").innerHTML=(j.alerts||[]).map(a=>`<tr>
+      <td class="${a.state==="FIRING"?"err":(a.state==="OK"?"ok":"warn")}">${esc(a.state)}</td>
+      <td class="sev-${esc(a.severity)}">${esc(a.severity)}</td>
+      <td><code>${esc(a.id)}</code></td><td>${esc(a.title)}</td>
+      <td style="color:var(--txt-dim)">${esc(a.evidence)}</td></tr>`).join("")
+      ||`<tr><td colspan="5" style="color:var(--txt-dim)">no rules</td></tr>`;
+  }catch(e){
+    if(attempt<5){ setTimeout(()=>load(attempt+1),2000); return; }
+    $("fireRows").innerHTML=`<tr><td colspan="6" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load(0);
+</script>
+</body>
+</html>

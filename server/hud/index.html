@@ -461,6 +461,17 @@ footer{
         LIVE SIGNALS · READ ONLY · DRAFT <a href="/hud/observe.html" target="_blank" style="color:var(--cyan)">OBSERVE ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>ALERTS</span><span class="num">23</span></h2>
+      <div class="kv"><span><span class="dot" id="alDot"></span>Highest</span><b id="alHigh">—</b></div>
+      <div class="kv"><span>Firing</span><b id="alFiring">—</b></div>
+      <div class="kv"><span>Crit / high</span><b id="alSev">—</b></div>
+      <div class="kv"><span>Unknown</span><b id="alUnknown">—</b></div>
+      <div id="alertsList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Ack lane</span><b class="warn">REFUSED · NO STORE</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        RULES OVER LIVE SIGNALS · DRAFT <a href="/hud/alerts.html" target="_blank" style="color:var(--cyan)">ALERTS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -814,6 +825,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshAlerts(){
+  try{
+    const r=await fetch("/api/alerts"); const j=await r.json();
+    const c=j.counts||{};
+    $("alHigh").textContent=(j.highest||"none").toUpperCase();
+    $("alDot").className="dot "+((c.critical||c.high||c.medium||c.low)?"off":"on");
+    $("alFiring").textContent=`${c.firing??0}/${c.rules??0}`;
+    $("alSev").textContent=`${c.critical??0} / ${c.high??0}`;
+    $("alUnknown").textContent=c.unknown??0;
+    $("alertsList").innerHTML=(j.firing||[]).slice(0,4).map(a=>
+      `<div class="kv"><span style="text-align:left">${a.severity} · ${a.id}</span></div>`).join("")
+      ||"<div class='kv'><span class='ok'>no alerts firing</span></div>";
+  }catch{ $("alertsList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshObserve(){
   try{
     const r=await fetch("/api/observe"); const j=await r.json();
@@ -1029,7 +1054,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1045,6 +1070,7 @@ setInterval(refreshOps,30000);
 setInterval(refreshApprovals,120000);
 setInterval(refreshAudit,120000);
 setInterval(refreshObserve,20000);
+setInterval(refreshAlerts,30000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
