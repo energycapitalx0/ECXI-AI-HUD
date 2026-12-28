@@ -1029,6 +1029,14 @@ try:
 except Exception as _in_exc:
     print(f"[hud] INCIDENTS lane UNAVAILABLE: {type(_in_exc).__name__}: {_in_exc}", flush=True)
 
+# INTEROP lane (seam checks between HUD, floor, registry planes and the ecxigwx estate).
+try:
+    from hud_interop import router as interop_router  # type: ignore
+    app.include_router(interop_router)
+    print("[hud] INTEROP lane mounted: /api/interop (+ /{couple}, /reconcile=403)", flush=True)
+except Exception as _io_exc:
+    print(f"[hud] INTEROP lane UNAVAILABLE: {type(_io_exc).__name__}: {_io_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

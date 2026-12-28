@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · INTEROP</title>
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;--red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan)}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:1fr;max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.v{font-size:10px;letter-spacing:1.5px;padding:1px 6px;border-radius:2px;border:1px solid}
+.v.ok{color:var(--teal);border-color:var(--teal)}.v.fail{color:var(--red);border-color:var(--red)}
+.v.unknown{color:var(--warn);border-color:var(--warn)}.v.warn{color:var(--warn);border-color:var(--warn)}
+.ev{color:var(--txt-dim);font-size:11px;overflow-wrap:anywhere}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}a{color:var(--cyan)}code{color:var(--cyan)}
+footer{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+</style></head><body>
+<header><h1>ECXI-AI · INTEROP</h1><span class="badge">SEAMS · READ ONLY</span>
+<span class="badge red">RECONCILE · HITL</span>
+<span id="line" style="color:var(--txt-dim);font-size:11px">—</span>
+<a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a></header>
+<main>
+<section><h2>COUPLINGS</h2>
+<div class="legend">Each row is a seam measured left-vs-right: registry vs served, registry vs routers,
+registry planes, floor head vs checkout, floor manifest vs files, thin profile vs registry, ecxigwx
+estate vs this HUD. <b>unknown counts as failure</b> — silence is not agreement.</div>
+<div class="tw"><table><thead><tr><th>COUPLING</th><th>VERDICT</th><th>LEFT</th><th>RIGHT</th><th>EVIDENCE</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="ev">loading…</td></tr></tbody></table></div>
+</section>
+<section><h2>SEARCHED / NOTE</h2><div id="note" class="legend"></div></section>
+<footer>SEAM CHECKS · A RECONCILE WRITES ON ONE SIDE, SO IT IS A SCRIPT WITH A RECEIPT<br>POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main><script>
+"use strict";const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function ev(e){ if(e==null) return ""; if(typeof e==="string") return esc(e);
+  const parts=[]; for(const k in e){ const v=e[k]; if(v===null||(Array.isArray(v)&&!v.length)) continue;
+    parts.push(`${esc(k)}=${esc(Array.isArray(v)?v.join(","):JSON.stringify(v))}`); } return parts.join(" · "); }
+async function load(){
+ try{
+  const j=await fetch("/api/interop").then(r=>r.json());
+  const c=j.counts||{};
+  $("line").textContent=`${j.overall.toUpperCase()} · ${c.ok}/${c.couplings} ok · ${c.fail} fail · ${c.unknown} unknown`;
+  $("line").style.color=j.overall==="ok"?"var(--teal)":"var(--red)";
+  $("rows").innerHTML=(j.couplings||[]).map(r=>`<tr>
+    <td><b>${esc(r.couple)}</b></td>
+    <td><span class="v ${esc(r.verdict)}">${esc(r.verdict.toUpperCase())}</span></td>
+    <td class="ev">${esc(r.left)}</td><td class="ev">${esc(r.right)}</td>
+    <td class="ev">${ev(r.evidence)}</td></tr>`).join("");
+  $("note").textContent=j.note||"";
+ }catch(e){$("rows").innerHTML=`<tr><td colspan="5" class="ev" style="color:var(--red)">lane unavailable: ${esc(e.message)}</td></tr>`}
+}
+load();setInterval(load,60000);
+</script></body></html>

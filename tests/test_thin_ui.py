@@ -31,7 +31,7 @@ def t_profile_of_record():
     assert c["schema"] == T.SCHEMA and c["lane"] == "THIN"
     assert c["counts"]["profile_ok"] is True, c["profile"]["violations"]
     assert c["profile"]["dispatch"] == "hermes chat -q"
-    assert c["counts"]["lanes_coupled"] == len(c["coupling"]["ecxi_ai_lanes"]) == 15
+    assert c["counts"]["lanes_coupled"] == len(c["coupling"]["ecxi_ai_lanes"]) == 17
 
 
 def t_broken_profile_is_named():

@@ -1,6 +1,6 @@
 # Test count of record
 
-17 lanes, one suite each. Counted, not estimated:
+18 lanes, one suite each. Counted, not estimated:
 
 | lane | suite | checks |
 |---|---|---|
@@ -21,11 +21,14 @@
 | REVERSED | test_reversed_ui | 9 |
 | THIN | test_thin_ui | 9 |
 | INCIDENTS | test_incidents_ui | 9 |
-| **total** | | **163** |
+| INTEROP | test_interop_ui | 12 |
+| **total** | | **175** |
 
-Arithmetic: 9 x 9 = 81 (KALI, PENTAGI, MALTEGO, ESTATE, SKILLS, APPROVALS, REVERSED, THIN,
-INCIDENTS) + 10 x 6 = 60 (MODELS, RAG, GATES, OPS, AUDIT, ALERTS) + 11 x 2 = 22 (OBSERVE,
-DASHBOARD) = 163.
+Arithmetic: 9 x 10 = 90 (KALI, PENTAGI, MALTEGO, ESTATE, SKILLS, APPROVALS, REVERSED, THIN,
+INCIDENTS, ALERTS is 10 so excluded) — written out properly: nine lanes at 9 (KALI, PENTAGI,
+MALTEGO, ESTATE, SKILLS, APPROVALS, REVERSED, THIN, INCIDENTS) = 81, six at 10 (MODELS, RAG, GATES,
+OPS, AUDIT, ALERTS) = 60, two at 11 (OBSERVE, DASHBOARD) = 22, one at 12 (INTEROP) = 12.
+81 + 60 + 22 + 12 = 175.
 
 Correction of record: an earlier session report said "173/173 across 17 lanes". The per-suite
 figures were right; the addition was wrong (163, not 173). This table is generated from the

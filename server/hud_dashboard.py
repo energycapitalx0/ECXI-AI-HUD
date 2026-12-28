@@ -67,6 +67,7 @@ LANES: Dict[str, tuple] = {
     "REVERSED": ("hud_reversed", "/hud/reversed.html", "/api/reversed", True),
     "THIN": ("hud_thin", "/hud/thin.html", "/api/thin", True),
     "INCIDENTS": ("hud_incidents", "/hud/incidents.html", "/api/incidents", True),
+    "INTEROP": ("hud_interop", "/hud/interop.html", "/api/interop", True),
 }
 
 _CACHE: Dict[str, Any] = {"ts": 0.0, "rollup": None}
@@ -200,6 +201,17 @@ def _st_alerts(c):
         f"{n['firing']} firing · highest {worst}")
 
 
+def _st_interop(c):
+    if not c:
+        return "unknown", "census unavailable"
+    n = c.get("counts") or {}
+    bad = [r["couple"] for r in (c.get("couplings") or [])
+           if r.get("verdict") in ("fail", "unknown")]
+    if bad:
+        return "fail", f"{len(bad)} seam(s) open: {', '.join(bad[:5])}"
+    return "ok", f"{n.get('ok')}/{n.get('couplings')} couplings ok"
+
+
 def _st_incidents(c):
     if not c:
         return "unknown", "census unavailable"
@@ -237,7 +249,7 @@ STATUS: Dict[str, Callable[[Optional[dict]], tuple]] = {
     "SKILLS": _st_skills, "MODELS": _st_models, "RAG": _st_rag, "GATES": _st_gates,
     "OPS": _st_ops, "APPROVALS": _st_approvals, "AUDIT": _st_audit, "OBSERVE": _st_observe,
     "ALERTS": _st_alerts, "REVERSED": _st_reversed, "THIN": _st_thin,
-    "INCIDENTS": _st_incidents,
+    "INCIDENTS": _st_incidents, "INTEROP": _st_interop,
 }
 
 
