@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · GATE MATRIX</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+#verdict{font-size:12px;letter-spacing:2px;padding:3px 9px;border:1px solid var(--teal);color:var(--teal);border-radius:2px}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:620px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.pill.off{border-color:var(--red);color:var(--red)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · GATES</h1>
+  <span class="badge">READ ONLY</span>
+  <span class="badge red">NO SWITCH-FLIP · HITL</span>
+  <span id="verdict">—</span>
+  <span id="countLine" style="color:var(--txt-dim);font-size:11px"></span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>SWITCHES</h2>
+    <div id="swBox"><div class="kv"><span>loading…</span></div></div>
+    <div class="legend" id="swSrc"></div>
+  </section>
+
+  <section>
+    <h2>LOOP</h2>
+    <div id="loopBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">CAP-SUPPRESS</h2>
+    <div id="capBox"></div>
+  </section>
+
+  <section>
+    <h2>LAW GATES</h2>
+    <div id="lawBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>LANE REFUSAL MATRIX <span id="laneCount" class="pill">—</span></h2>
+    <div class="legend">Each row is the lane's own declared posture, read from the lane module itself —
+      not a claim made here. A lane that reports a truthy mutating/executing flag turns its row red and
+      the verdict at the top follows it.</div>
+    <div class="tw"><table>
+      <thead><tr><th>LANE</th><th>LOADED</th><th>CLOSED</th><th>SIGNALS</th></tr></thead>
+      <tbody id="laneRows"><tr><td colspan="4" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>REFUSAL MATRIX · READ ONLY · OPENING A SWITCH IS AN OWNER ACT WITH A RECEIPT · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const j=await fetch("/api/gates").then(r=>r.json());
+    const c=j.counts||{}, sw=j.switches||{}, lp=j.loop||{}, cap=j.cap||{}, laws=j.law_gates||{};
+    $("verdict").textContent=j.verdict||"—";
+    $("verdict").style.borderColor=(c.lanes_open||0)===0?"var(--teal)":"var(--red)";
+    $("verdict").style.color=(c.lanes_open||0)===0?"var(--teal)":"var(--red)";
+    $("countLine").textContent=`${c.lanes_closed||0}/${c.lanes||0} lanes closed · ${c.switches_on||0} switches on · ${c.law_gates_present||0} law gates`;
+
+    $("swBox").innerHTML=Object.entries(sw).map(([k,v])=>{
+      const cls=v.is_on?"ok":(v.state==="ABSENT"?"warn":"err");
+      return `<div class="kv"><span>${esc(k)}</span><b class="${cls}">${esc(v.state)}</b></div>`+
+        (v.set_by?`<div class="legend">${esc(v.set_by)} · ${esc(v.set_at||"")}</div>`:"");
+    }).join("");
+    $("swSrc").textContent=`sources read: ${(j.sources_read||[]).join(" · ")||"none"}`;
+
+    $("loopBox").innerHTML=
+      `<div class="kv"><span>Lane</span><b>${esc(lp.lane||"—")}</b></div>`+
+      `<div class="kv"><span>Status</span><b class="warn">${esc(lp.status||"—")}</b></div>`+
+      `<div class="kv"><span>Iteration</span><b>${esc(lp.iteration??"—")}</b></div>`+
+      `<div class="kv"><span>Phase</span><b>${esc(lp.phase||"—")}</b></div>`;
+
+    $("capBox").innerHTML=
+      `<div class="kv"><span>Cap suppress</span><b class="${cap.cap_suppress?"ok":"err"}">${cap.cap_suppress?"ON":"OFF"}</b></div>`+
+      `<div class="kv"><span>Suppressed verbs</span><b>${(cap.suppressed_verbs||[]).length}</b></div>`+
+      `<div class="kv"><span>Still HITL</span><b class="warn">${esc((cap.still_requires_hitl||[]).join(", "))}</b></div>`+
+      `<div class="kv"><span>live_sell</span><b class="${cap.live_sell?"err":"ok"}">${cap.live_sell?"TRUE":"false"}</b></div>`;
+
+    $("lawBox").innerHTML=Object.entries(laws).map(([k,v])=>{
+      if(!v.present) return `<div class="kv"><span>${esc(k)}</span><b class="warn">ABSENT</b></div>`;
+      return `<div class="kv"><span>${esc(k)}</span><b class="${v.execution_permitted?"err":"ok"}">${v.execution_permitted?"PERMITTED":"refused"}</b></div>`+
+        `<div class="legend">${esc(v.object||"")} · statutes ${(v.statutes||[]).length} · public registers ${(v.public_registers||[]).length} · rules ${v.rules_n??0}</div>`;
+    }).join("");
+
+    $("laneCount").textContent=(j.lanes||[]).length;
+    $("laneRows").innerHTML=(j.lanes||[]).map(l=>{
+      const sig=Object.entries(l.signals||{}).map(([k,v])=>k+"="+(v===false?"false":String(v))).join(" ")||"—";
+      return `<tr>
+        <td>${esc(l.lane)}</td>
+        <td class="${l.loaded?"ok":"err"}">${l.loaded?"yes":"no"}</td>
+        <td class="${l.closed===true?"ok":(l.closed===false?"err":"warn")}">${l.closed===true?"CLOSED":(l.closed===false?"OPEN":"unknown")}</td>
+        <td style="color:var(--txt-dim)">${esc(sig)}</td></tr>`;
+    }).join("")||`<tr><td colspan="4" class="err">no lanes</td></tr>`;
+  }catch(e){
+    $("laneRows").innerHTML=`<tr><td colspan="4" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

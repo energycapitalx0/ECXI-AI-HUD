@@ -948,6 +948,14 @@ try:
 except Exception as _rag_exc:
     print(f"[hud] RAG lane UNAVAILABLE: {type(_rag_exc).__name__}: {_rag_exc}", flush=True)
 
+# GATES lane (the refusal matrix — switches, loop, cap, law, per-lane posture).
+try:
+    from hud_gates import router as gates_router  # type: ignore
+    app.include_router(gates_router)
+    print("[hud] GATES lane mounted: /api/gates (+ /switches, /lanes, /open=403)", flush=True)
+except Exception as _gates_exc:
+    print(f"[hud] GATES lane UNAVAILABLE: {type(_gates_exc).__name__}: {_gates_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

@@ -406,6 +406,17 @@ footer{
         READ ONLY · TERM PROBE ≠ VECTOR SEARCH · DRAFT <a href="/hud/rag.html" target="_blank" style="color:var(--cyan)">ARRAYS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>GATES</span><span class="num">18</span></h2>
+      <div class="kv"><span>Verdict</span><b id="gtVerdict">—</b></div>
+      <div class="kv"><span><span class="dot" id="gtDot"></span>Lanes closed</span><b id="gtLanes">—</b></div>
+      <div class="kv"><span>PRODSWITCH</span><b id="gtProd">—</b></div>
+      <div class="kv"><span>Switches on</span><b id="gtOn">—</b></div>
+      <div id="gatesList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Open lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        REFUSAL MATRIX · READ ONLY · DRAFT <a href="/hud/gates.html" target="_blank" style="color:var(--cyan)">GATE MATRIX ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -759,6 +770,21 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshGates(){
+  try{
+    const r=await fetch("/api/gates"); const j=await r.json();
+    const c=j.counts||{}, sw=j.switches||{};
+    $("gtVerdict").textContent=j.verdict||"—";
+    $("gtLanes").textContent=`${c.lanes_closed||0}/${c.lanes||0}`;
+    $("gtProd").textContent=(sw.PRODSWITCH||{}).state||"—";
+    $("gtOn").textContent=c.switches_on??0;
+    $("gtDot").className="dot "+((c.lanes_open||0)===0?"on":"off");
+    const lanes=(j.lanes||[]);
+    $("gatesList").innerHTML=lanes.slice(0,5).map(l=>
+      `<div class="kv"><span><span class="dot ${l.closed?"on":"off"}"></span>${l.lane}</span><b>${l.closed?"closed":(l.loaded?"OPEN":"n/a")}</b></div>`
+    ).join("")||"<div>—</div>";
+  }catch{ $("gatesList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshRag(){
   try{
     const r=await fetch("/api/rag"); const j=await r.json();
@@ -898,7 +924,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -909,6 +935,7 @@ setInterval(refreshEstate,60000);
 setInterval(refreshSkillsCanon,120000);
 setInterval(refreshModels,120000);
 setInterval(refreshRag,120000);
+setInterval(refreshGates,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
