@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · RAG ARRAYS</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:660px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+input{background:#06101c;border:1px solid var(--line);color:var(--txt);padding:6px 9px;font:inherit;
+  letter-spacing:1px;border-radius:3px;min-width:260px}
+input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button{background:#06101c;border:1px solid var(--line);color:var(--cyan);padding:6px 10px;font:inherit;
+  letter-spacing:1px;border-radius:3px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · RAG</h1>
+  <span class="badge">READ ONLY</span>
+  <span class="badge red">NO INGEST · HITL</span>
+  <span class="badge teal">TERM PROBE ≠ VECTOR SEARCH</span>
+  <span id="countLine" style="color:var(--txt-dim);font-size:11px">—</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>TOTALS</h2>
+    <div id="totBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">METHOD</h2>
+    <div class="legend" id="methodLine"></div>
+  </section>
+
+  <section>
+    <h2>TOP ARRAYS</h2>
+    <div id="topBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>TERM PROBE <span class="pill">reads excerpts only</span></h2>
+    <div class="ctl">
+      <input id="q" placeholder="term, e.g. sovereign · cipherbit · aidc" autocomplete="off">
+      <button id="go">PROBE</button>
+      <span class="legend" id="probeInfo"></span>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>ARRAY</th><th>PATH</th><th>LANE</th><th>RATING</th><th>SNIPPET</th></tr></thead>
+      <tbody id="hitRows"><tr><td colspan="5" style="color:var(--txt-dim)">enter a term and probe</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>ARRAYS OF RECORD <span id="arrCount" class="pill">—</span></h2>
+    <div class="legend">One row per array name: the copy of record (highest version) wins; superseded
+      copies are counted, not listed. Vectors are never emitted — only row counts and histograms.</div>
+    <div class="tw"><table>
+      <thead><tr><th>ARRAY</th><th>VER</th><th>ROWS</th><th>DIM</th><th>SCHEME</th><th>VECTORS</th>
+        <th>SUPERSEDED</th><th>MD5</th></tr></thead>
+      <tbody id="arrRows"><tr><td colspan="8" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY · NO VECTORS EMITTED · NO EMBEDDING COMPUTED · NO INGEST FROM THIS SURFACE · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let DATA=null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+  if(!DATA)return;
+  const c=DATA.counts||{};
+  $("countLine").textContent=`${c.arrays||0} arrays · ${(c.rows_total||0).toLocaleString()} rows · ${c.with_vectors||0} with vectors`;
+  $("totBox").innerHTML=
+    `<div class="kv"><span>Arrays</span><b>${c.arrays||0}</b></div>`+
+    `<div class="kv"><span>Rows indexed</span><b>${(c.rows_total||0).toLocaleString()}</b></div>`+
+    `<div class="kv"><span>With vectors</span><b>${c.with_vectors||0}</b></div>`+
+    `<div class="kv"><span>Planes scanned</span><b>${c.root_planes||0}</b></div>`;
+  $("methodLine").textContent=DATA.query_method||"";
+  $("topBox").innerHTML=(DATA.top||[]).map(a=>
+    `<div class="kv"><span>${esc(a.name)} <span class="pill">v${esc(a.version??"?")}</span></span><b>${a.rows} rows</b></div>`).join("");
+  $("arrCount").textContent=(DATA.arrays||[]).length;
+  $("arrRows").innerHTML=(DATA.arrays||[]).map(a=>`<tr>
+    <td>${esc(a.name)}</td><td>${esc(a.version??"—")}</td><td>${a.rows}</td>
+    <td>${a.dim??"—"}</td><td style="color:var(--txt-dim)">${esc(a.scheme||"—")}</td>
+    <td class="${a.has_vectors?"ok":"warn"}">${a.has_vectors?"yes":"no"}</td>
+    <td>${(a.superseded_paths||[]).length}</td>
+    <td style="color:var(--txt-dim)">${esc((a.md5||"").slice(0,10))}</td></tr>`).join("")
+    ||`<tr><td colspan="8" style="color:var(--txt-dim)">no arrays on this seat</td></tr>`;
+}
+async function probe(){
+  const q=$("q").value.trim(); if(!q) return;
+  $("probeInfo").textContent="probing…";
+  try{
+    const r=await fetch("/api/rag/query?q="+encodeURIComponent(q)+"&limit=40");
+    const j=await r.json();
+    $("probeInfo").textContent=`${j.count} hits · ${j.rows_scanned} rows scanned · ${j.method||""}`;
+    $("hitRows").innerHTML=(j.hits||[]).map(h=>`<tr>
+      <td>${esc(h.array)}</td><td style="color:var(--txt-dim)">${esc(h.path)}</td>
+      <td>${esc(h.lane||"—")}</td><td>${esc(h.rating||"—")}</td>
+      <td style="color:var(--txt-dim)">${esc(h.snippet)}</td></tr>`).join("")
+      ||`<tr><td colspan="5" style="color:var(--txt-dim)">no term hits</td></tr>`;
+  }catch(e){ $("probeInfo").textContent="probe failed: "+e.message; }
+}
+async function load(){
+  try{ DATA=await fetch("/api/rag").then(r=>r.json()); render(); }
+  catch(e){ $("arrRows").innerHTML=`<tr><td colspan="8" class="err">lane unavailable: ${esc(e.message)}</td></tr>`; }
+}
+$("go").addEventListener("click",probe);
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")probe();});
+load();
+</script>
+</body>
+</html>

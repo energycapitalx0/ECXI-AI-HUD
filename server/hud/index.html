@@ -396,6 +396,16 @@ footer{
         READ ONLY · NO KEY VALUES · DRAFT <a href="/hud/models.html" target="_blank" style="color:var(--cyan)">MODEL PLANE ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>RAG ARRAYS</span><span class="num">17</span></h2>
+      <div class="kv"><span>Arrays</span><b id="rgArrays">—</b></div>
+      <div class="kv"><span>Rows indexed</span><b id="rgRows">—</b></div>
+      <div class="kv"><span><span class="dot" id="rgDot"></span>With vectors</span><b id="rgVec">—</b></div>
+      <div id="ragList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Ingest lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        READ ONLY · TERM PROBE ≠ VECTOR SEARCH · DRAFT <a href="/hud/rag.html" target="_blank" style="color:var(--cyan)">ARRAYS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -749,6 +759,19 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshRag(){
+  try{
+    const r=await fetch("/api/rag"); const j=await r.json();
+    const c=j.counts||{};
+    $("rgArrays").textContent=c.arrays??0;
+    $("rgRows").textContent=(c.rows_total??0).toLocaleString();
+    $("rgVec").textContent=`${c.with_vectors??0}/${c.arrays??0}`;
+    $("rgDot").className="dot "+((c.with_vectors||0)>0?"on":"off");
+    const tops=(j.top||[]).slice(0,5);
+    $("ragList").innerHTML=tops.map(a=>
+      `<div class="kv"><span>${a.name}</span><b>${a.rows} · v${a.version??"?"}</b></div>`).join("")||"<div>—</div>";
+  }catch{ $("ragList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshModels(){
   try{
     const r=await fetch("/api/models"); const j=await r.json();
@@ -875,7 +898,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -885,6 +908,7 @@ setInterval(refreshMaltego,60000);
 setInterval(refreshEstate,60000);
 setInterval(refreshSkillsCanon,120000);
 setInterval(refreshModels,120000);
+setInterval(refreshRag,120000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

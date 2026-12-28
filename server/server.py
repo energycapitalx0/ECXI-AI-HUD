@@ -940,6 +940,14 @@ try:
 except Exception as _models_exc:
     print(f"[hud] MODELS lane UNAVAILABLE: {type(_models_exc).__name__}: {_models_exc}", flush=True)
 
+# RAG lane (vector arrays of record + read-only term probe).
+try:
+    from hud_rag import router as rag_router  # type: ignore
+    app.include_router(rag_router)
+    print("[hud] RAG lane mounted: /api/rag (+ /arrays, /array/<name>, /query, /ingest=403)", flush=True)
+except Exception as _rag_exc:
+    print(f"[hud] RAG lane UNAVAILABLE: {type(_rag_exc).__name__}: {_rag_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:
