@@ -375,6 +375,16 @@ footer{
         CENSUS ONLY · NO NODE ACTIONS · DRAFT <a href="/hud/estate.html" target="_blank" style="color:var(--cyan)">FULL CENSUS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>SKILLS CANON</span><span class="num">15</span></h2>
+      <div class="kv"><span>Canon skills</span><b id="skCount">—</b></div>
+      <div class="kv"><span>Lanes</span><b id="skLanes">—</b></div>
+      <div class="kv"><span>Pack</span><b id="skPack">—</b></div>
+      <div class="kv"><span><span class="dot" id="skDot"></span>Registry drift</span><b id="skDrift">—</b></div>
+      <div id="skillsCanonList"><div class="kv"><span>loading…</span></div></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        READ ONLY · NO MUTATION · DRAFT <a href="/hud/skills.html" target="_blank" style="color:var(--cyan)">CANON + DRIFT ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -728,6 +738,21 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshSkillsCanon(){
+  try{
+    const r=await fetch("/api/skills"); const j=await r.json();
+    const c=j.counts||{}, reg=j.registry||{}, dr=j.drift||{};
+    $("skCount").textContent=`${c.skills||0} · ${c.child_files||0} files`;
+    $("skLanes").textContent=c.lanes||0;
+    $("skPack").textContent=(reg.pack||"none").replace("seat-skills-full-","").replace(".tgz","");
+    const clean=!!dr.clean, ct=dr.counts||{};
+    $("skDrift").textContent=clean?"CLEAN":`${(ct.missing_on_disk||0)} miss / ${(ct.md5_mismatch||0)} md5`;
+    $("skDot").className="dot "+(clean?"on":"off");
+    const lanes=Object.entries(j.lanes||{}).slice(0,5);
+    $("skillsCanonList").innerHTML=lanes.map(([k,v])=>
+      `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join("")||"<div>—</div>";
+  }catch{ $("skillsCanonList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshEstate(){
   try{
     const r=await fetch("/api/estate"); const j=await r.json();
@@ -822,7 +847,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -830,6 +855,7 @@ setInterval(refreshKali,60000);
 setInterval(refreshPentagi,60000);
 setInterval(refreshMaltego,60000);
 setInterval(refreshEstate,60000);
+setInterval(refreshSkillsCanon,120000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

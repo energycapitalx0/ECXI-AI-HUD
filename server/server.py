@@ -924,6 +924,14 @@ try:
 except Exception as _estate_exc:
     print(f"[hud] ESTATE lane UNAVAILABLE: {type(_estate_exc).__name__}: {_estate_exc}", flush=True)
 
+# SKILLS canon lane (census + registry drift — no mutation).
+try:
+    from hud_skills import router as skills_router  # type: ignore
+    app.include_router(skills_router)
+    print("[hud] SKILLS lane mounted: /api/skills (+ /list, /drift, /registry, /skill/<name>, /install=403)", flush=True)
+except Exception as _skills_exc:
+    print(f"[hud] SKILLS lane UNAVAILABLE: {type(_skills_exc).__name__}: {_skills_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

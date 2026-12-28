@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · SKILLS CANON</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:640px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.pill.off{border-color:var(--red);color:var(--red)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+input{background:#06101c;border:1px solid var(--line);color:var(--txt);padding:6px 9px;font:inherit;
+  letter-spacing:1px;border-radius:3px;min-width:220px}
+input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · SKILLS CANON</h1>
+  <span class="badge">READ ONLY</span>
+  <span class="badge red">NO MUTATION · HITL</span>
+  <span id="rootLine" style="color:var(--txt-dim);font-size:11px">root —</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>CANON</h2>
+    <div id="countBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">LANES</h2>
+    <div id="laneBox"></div>
+  </section>
+
+  <section>
+    <h2>REGISTRY OF RECORD</h2>
+    <div id="regBox"></div>
+    <h2 style="margin-top:14px">DRIFT</h2>
+    <div id="driftBox"></div>
+    <h2 style="margin-top:14px">DUPLICATE NAMES</h2>
+    <div id="dupBox"></div>
+  </section>
+
+  <section>
+    <h2>TOOLS / CAPABILITIES</h2>
+    <div id="idxBox"></div>
+    <div class="legend" style="margin-top:10px">Indexes are counts of what each plane declares — the skill pack
+      carries them so a seat can prove it has the same inventory as the head.</div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>SKILLS <span id="listCount" class="pill">—</span></h2>
+    <div class="ctl">
+      <input id="q" placeholder="filter name / description…" autocomplete="off">
+      <input id="cat" placeholder="category (e.g. estate)" autocomplete="off">
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>SKILL</th><th>CATEGORY</th><th>FILES</th><th>MD5</th><th>DESCRIPTION</th></tr></thead>
+      <tbody id="skillRows"><tr><td colspan="5" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY · CANON + DRIFT · NO INSTALL / EDIT / REMOVE FROM THIS SURFACE · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let DATA=null, ALL=[];
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function renderList(){
+  const q=$("q").value.trim().toLowerCase(), cat=$("cat").value.trim().toLowerCase();
+  const rows=ALL.filter(s=>(!q||s.name.toLowerCase().includes(q)||(s.description||"").toLowerCase().includes(q))
+                          &&(!cat||s.category.toLowerCase().includes(cat)));
+  $("listCount").textContent=`${rows.length} of ${ALL.length}`;
+  $("skillRows").innerHTML=rows.slice(0,250).map(s=>`<tr>
+    <td>${esc(s.name)}${s.has_references?'<span class="pill on">REF</span>':""}${s.has_scripts?'<span class="pill on">SH</span>':""}</td>
+    <td>${esc(s.category)}</td><td>${s.child_files}</td>
+    <td style="color:var(--txt-dim)">${esc((s.md5||"").slice(0,10))}</td>
+    <td style="color:var(--txt-dim)">${esc((s.description||"").slice(0,90))}</td></tr>`).join("")
+    ||`<tr><td colspan="5" style="color:var(--txt-dim)">no match</td></tr>`;
+}
+function renderCensus(){
+  if(!DATA)return;
+  const c=DATA.counts||{}, r=DATA.registry||{}, d=DATA.drift||{}, ct=d.counts||{};
+  $("rootLine").textContent="root "+(DATA.root||"—");
+  $("countBox").innerHTML=
+    `<div class="kv"><span>Skills</span><b>${c.skills}</b></div>`+
+    `<div class="kv"><span>Lanes</span><b>${c.lanes}</b></div>`+
+    `<div class="kv"><span>Child files</span><b>${c.child_files}</b></div>`+
+    `<div class="kv"><span>With references/</span><b>${c.with_references}</b></div>`+
+    `<div class="kv"><span>With scripts/</span><b>${c.with_scripts}</b></div>`;
+  $("laneBox").innerHTML=Object.entries(DATA.lanes||{}).map(([k,v])=>
+    `<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join("");
+
+  $("regBox").innerHTML=
+    `<div class="kv"><span>Pack</span><b>${esc(r.pack||"none")}</b></div>`+
+    `<div class="kv"><span>Pack md5</span><b style="font-size:11px">${esc(r.pack_md5||"—")}</b></div>`+
+    `<div class="kv"><span>Declared</span><b>${r.skills_declared||0}</b></div>`+
+    `<div class="kv"><span>Series</span><b>${esc(r.series||"—")}</b></div>`+
+    `<div class="kv"><span>Seat</span><b>${esc(r.seat||"—")}</b></div>`;
+
+  const clean=!!d.clean;
+  $("driftBox").innerHTML=
+    `<div class="kv"><span>Verdict</span><b class="${clean?"ok":"err"}">${clean?"CLEAN":"DRIFT"}</b></div>`+
+    `<div class="kv"><span>Missing on disk</span><b>${ct.missing_on_disk||0}</b></div>`+
+    `<div class="kv"><span>Not in registry</span><b>${ct.not_in_registry||0}</b></div>`+
+    `<div class="kv"><span>MD5 mismatch</span><b>${ct.md5_mismatch||0}</b></div>`+
+    ((d.md5_mismatch||[]).length?`<div class="legend">${d.md5_mismatch.map(esc).join(" · ")}</div>`:"")+
+    `<div class="legend">${esc(d.note||"")}</div>`;
+
+  const dups=DATA.duplicates||{};
+  $("dupBox").innerHTML=Object.entries(dups).map(([k,v])=>
+    `<div class="kv"><span class="warn">${esc(k)}</span><b style="font-size:11px">${v.length} copies</b></div>`+
+    `<div class="legend">${v.map(esc).join(" · ")}</div>`).join("")
+    ||"<div class='kv'><span class='ok'>none</span></div>";
+
+  const t=DATA.tools, cp=DATA.capabilities;
+  $("idxBox").innerHTML=
+    (t?`<div class="kv"><span>Tools index</span><b>${Object.entries(t.counts||{}).map(([k,v])=>k+":"+v).join(" ")}</b></div>`:"")+
+    (cp?`<div class="kv"><span>Capabilities index</span><b>${Object.entries(cp.counts||{}).map(([k,v])=>k+":"+v).join(" ")}</b></div>`:"")+
+    (!t&&!cp?"<div class='kv'><span>no indexes on this seat</span></div>":"");
+}
+async function load(){
+  try{
+    const [c,l]=await Promise.all([fetch("/api/skills").then(r=>r.json()),
+                                   fetch("/api/skills/list").then(r=>r.json())]);
+    DATA=c; ALL=l.skills||[];
+    renderCensus(); renderList();
+  }catch(e){
+    $("skillRows").innerHTML=`<tr><td colspan="5" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+["q","cat"].forEach(id=>$(id).addEventListener("input",renderList));
+load();
+</script>
+</body>
+</html>
