@@ -900,6 +900,14 @@ try:
 except Exception as _kali_exc:  # never take the HUD down for one lane
     print(f"[hud] KALI lane UNAVAILABLE: {type(_kali_exc).__name__}: {_kali_exc}", flush=True)
 
+# PENTAGI lane (CISO steer 2026-12-28: native systems in scope, advisory-only).
+try:
+    from hud_pentagi import router as pentagi_router  # type: ignore
+    app.include_router(pentagi_router)
+    print("[hud] PENTAGI lane mounted: /api/pentagi (+ /gate, /plan/<id>, /run=403)", flush=True)
+except Exception as _pentagi_exc:
+    print(f"[hud] PENTAGI lane UNAVAILABLE: {type(_pentagi_exc).__name__}: {_pentagi_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

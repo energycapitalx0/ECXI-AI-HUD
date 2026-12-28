@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · PENTAGI ADVISORY</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.cyan{border-color:var(--cyan);color:var(--cyan)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:minmax(320px,1fr) minmax(360px,1.2fr)}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)}
+.kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+ol{margin:6px 0 0 18px;padding:0;color:var(--txt-dim);font-size:11px}
+ol li{margin:2px 0}
+.law{color:var(--warn);font-size:11px;letter-spacing:.5px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · PENTAGI</h1>
+  <span class="badge">DRAFT ONLY</span>
+  <span class="badge red">RUN REFUSED · HITL</span>
+  <span class="badge cyan">NATIVE SYSTEMS IN SCOPE</span>
+  <span id="engLine" style="color:var(--txt-dim);font-size:11px">engagement —</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>AUTHORIZATION GATE</h2>
+    <div class="kv"><span>Gate satisfied</span><b class="err" id="gSat">—</b></div>
+    <div class="kv"><span>Open items</span><b class="warn" id="gOpen">—</b></div>
+    <table><thead><tr><th>REQUIRED BEFORE ANY TEST</th><th>STATE</th></tr></thead>
+      <tbody id="gRows"><tr><td colspan="2" class="err">loading…</td></tr></tbody></table>
+    <p class="law" id="gLaw"></p>
+  </section>
+
+  <section>
+    <h2>ENGAGEMENT</h2>
+    <div id="engBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">SCOPE</h2>
+    <div class="kv"><span>Our native systems</span><b class="ok" id="scNative">—</b></div>
+    <div class="kv"><span>Upstream Hermes trees</span><b id="scUp">—</b></div>
+    <h2 style="margin-top:14px">LANE LAW</h2>
+    <div id="lawBox"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>ADVISORY PLANS OF RECORD</h2>
+    <table><thead><tr><th>PLAN</th><th>STATUS</th><th>SECTIONS (headings only — no payloads)</th></tr></thead>
+      <tbody id="pRows"><tr><td colspan="3" class="err">loading…</td></tr></tbody></table>
+  </section>
+
+  <footer>ADVISORY ONLY · NO PAYLOADS · NO SCAN COMMANDS · NO AUTONOMOUS TESTING · AUTHORIZATION GATE REQUIRED<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const [c,g]=await Promise.all([fetch("/api/pentagi").then(r=>r.json()),
+                                   fetch("/api/pentagi/gate").then(r=>r.json())]);
+    const e=c.engagement||{};
+    $("engLine").textContent=e.engagement_id?`${e.engagement_id} · ${e.status}`:"no engagement on this seat";
+    $("scNative").textContent=c.scope?.native_systems||"—";
+    $("scUp").textContent=c.scope?.upstream_hermes_trees||"—";
+
+    $("gSat").textContent=g.gate_satisfied?"SATISFIED":"NOT SATISFIED";
+    $("gOpen").textContent=g.open_count;
+    $("gRows").innerHTML=(g.items||[]).map(i=>
+      `<tr><td>${esc(i.label)}</td><td class="warn">${esc(i.state)}</td></tr>`).join("");
+    $("gLaw").textContent=g.law||"";
+
+    const p=c.policy||{};
+    $("lawBox").innerHTML=
+      `<div class="kv"><span>Scan licence</span><b class="err">${p.scan_licence?"YES":"NO"}</b></div>`+
+      `<div class="kv"><span>Execution authorized</span><b class="err">${p.execution_authorized?"YES":"NO"}</b></div>`+
+      `<div class="kv"><span>Autonomous testing</span><b class="err">${p.autonomous_testing?"YES":"NO"}</b></div>`+
+      `<div class="kv"><span>Payloads</span><b class="err">${p.payloads_permitted?"PERMITTED":"NEVER"}</b></div>`+
+      `<div class="kv"><span>HITL</span><b class="ok">REQUIRED</b></div>`;
+
+    const eh=Object.entries(e.header||{}).slice(0,8).map(([k,v])=>
+      `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+    $("engBox").innerHTML=eh||"<div class='kv'><span>none</span></div>";
+
+    $("pRows").innerHTML=(c.plans||[]).map(pl=>`<tr>
+      <td>${esc(pl.id)}<span class="pill">${esc(pl.kind||"plan")}</span><br>
+          <span style="color:var(--txt-dim);font-size:11px">${esc(pl.title)}</span></td>
+      <td class="warn">${esc(pl.status)}</td>
+      <td><ol>${(pl.sections||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ol></td></tr>`).join("")
+      ||`<tr><td colspan="3" style="color:var(--txt-dim)">no plans found on this seat</td></tr>`;
+  }catch(err){
+    $("gRows").innerHTML=`<tr><td colspan="2" class="err">lane unavailable: ${esc(err.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

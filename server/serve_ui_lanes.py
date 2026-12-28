@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""serve_ui_lanes.py — run the ECXI-AI HUD UI lanes without the voice stack.
+
+The full HUD (server.py) needs anthropic + RealtimeSTT + a mic. This runner serves
+every wired UI lane plus the static HUD pages, so a lane can be wired, eyeballed and
+probed on any estate seat:
+
+    python3 server/serve_ui_lanes.py --port 8751
+
+    GET  /api/kali                 KALI toolchain census
+    GET  /api/pentagi              PentAGI advisory census (plans, engagement, gates)
+    GET  /api/pentagi/gate         authorization-gate checklist
+    POST /api/pentagi/run          403 hitl_required, always
+    GET  /hud/kali.html            full tool census
+    GET  /hud/pentagi.html         gate + plans
+    GET  /hud/index.html           HUD (panels 11 + 12 populated)
+
+Draft-only: no scan execution, no payloads, no target handling.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+import hud_kali
+import hud_pentagi
+
+HUD_DIR = Path(__file__).resolve().parent / "hud"
+
+app = FastAPI(title="ECXI-AI HUD UI lanes", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(hud_kali.router)
+app.include_router(hud_pentagi.router)
+
+
+@app.get("/")
+def root() -> RedirectResponse:
+    return RedirectResponse("/hud/index.html")
+
+
+@app.get("/health")
+def health() -> Response:
+    k = hud_kali.census()
+    p = hud_pentagi.census()
+    return Response(content=json.dumps({
+        "status": "ok",
+        "lanes": {
+            "KALI": {"counts": k["counts"], "manifest": k["manifest"]},
+            "PENTAGI": {"counts": p["counts"], "gates": p["gates"]},
+        },
+        "draft_only": True, "live_scan": False,
+    }), media_type="application/json")
+
+
+if HUD_DIR.is_dir():
+    app.mount("/hud", StaticFiles(directory=str(HUD_DIR), html=True), name="hud")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8751)
+    a = ap.parse_args()
+    print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
+                      "lanes": ["KALI", "PENTAGI"],
+                      "series": "ECXI-AI-UI-LANES-20261228"}))
+    uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

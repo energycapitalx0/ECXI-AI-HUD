@@ -8,7 +8,8 @@ security tooling this seat actually has, and refuses to run any scan.
 | path | role |
 |---|---|
 | `server/hud_kali.py` | the lane: census + FastAPI router (`/api/kali`, `/manifest`, `/tool/<name>`, `POST /scan`) |
-| `server/serve_kali_hud.py` | standalone runner — the KALI lane + static HUD pages without the voice stack |
+| `server/serve_ui_lanes.py` | standalone runner for all UI lanes (KALI + PENTAGI) + static HUD pages |
+| `server/serve_kali_hud.py` | thin shim kept for earlier run commands |
 | `server/hud/index.html` | panel **11 · KALI TOOLCHAIN** (live counters, core tool states, link to full census) |
 | `server/hud/kali.html` | full census page: 194 rows, state + category filters, opt-in version probe |
 | `tests/test_kali_ui.py` | 9-check acceptance suite (payload, real presence, HTTP, UI files, no secrets) |
@@ -28,7 +29,7 @@ except Exception as _kali_exc:
 
 ```bash
 cd server
-python3 serve_kali_hud.py --port 8751     # standalone lane
+python3 serve_ui_lanes.py --port 8751     # all UI lanes
 # http://127.0.0.1:8751/hud/kali.html      full census
 # http://127.0.0.1:8751/hud/index.html     HUD with panel 11
 

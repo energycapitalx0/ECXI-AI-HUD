@@ -344,6 +344,16 @@ footer{
         INVENTORY ONLY · NO TARGET INPUT · DRAFT <a href="/hud/kali.html" target="_blank" style="color:var(--cyan)">FULL CENSUS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>PENTAGI ADVISORY</span><span class="num">12</span></h2>
+      <div class="kv"><span>Engagement</span><b id="pEng">—</b></div>
+      <div class="kv"><span>Plans</span><b id="pPlans">—</b></div>
+      <div class="kv"><span><span class="dot" id="pDot"></span>Authorization gate</span><b class="warn" id="pGate">—</b></div>
+      <div id="pentiList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Run lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        ADVISORY ONLY · NO PAYLOADS · DRAFT <a href="/hud/pentagi.html" target="_blank" style="color:var(--cyan)">GATE + PLANS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -697,6 +707,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshPentagi(){
+  try{
+    const r=await fetch("/api/pentagi"); const j=await r.json();
+    const e=j.engagement||{}, c=j.counts||{}, g=j.gates||{};
+    $("pEng").textContent=e.engagement_id?`${e.engagement_id} · ${e.status}`:"none";
+    $("pPlans").textContent=c.plans??0;
+    $("pGate").textContent=`${g.open_gate_items||0} OPEN · NOT SATISFIED`;
+    $("pDot").className="dot off";
+    const pl=(j.plans||[]).slice(0,4);
+    $("pentiList").innerHTML=pl.map(p=>
+      `<div class="kv"><span><span class="dot off"></span>${(p.id||"").slice(0,26)}</span><b>${p.status||"draft"}</b></div>`
+    ).join("")||"<div>—</div>";
+  }catch{ $("pentiList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshKali(){
   try{
     const r=await fetch("/api/kali"); const j=await r.json();
@@ -747,11 +771,12 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
 setInterval(refreshKali,60000);
+setInterval(refreshPentagi,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
