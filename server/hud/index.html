@@ -364,6 +364,17 @@ footer{
         PASSIVE ONLY · NO TARGET INPUT · DRAFT <a href="/hud/maltego.html" target="_blank" style="color:var(--cyan)">OSINT GRAPH ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>ESTATE</span><span class="num">14</span></h2>
+      <div class="kv"><span>Seat</span><b id="eSeat">—</b></div>
+      <div class="kv"><span>Nodes</span><b id="eNodes">—</b></div>
+      <div class="kv"><span><span class="dot" id="eDot"></span>PRODSWITCH</span><b id="eProd">—</b></div>
+      <div class="kv"><span>Registers</span><b id="eRegs">—</b></div>
+      <div id="estateList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Actuation</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        CENSUS ONLY · NO NODE ACTIONS · DRAFT <a href="/hud/estate.html" target="_blank" style="color:var(--cyan)">FULL CENSUS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -717,6 +728,23 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshEstate(){
+  try{
+    const r=await fetch("/api/estate"); const j=await r.json();
+    const s=j.seat||{}, c=j.counts||{}, g=j.gates||{};
+    $("eSeat").textContent=`${s.hostname||"?"} · ${s.ip||"?"}`;
+    $("eNodes").textContent=`${c.nodes||0} · ${c.nodes_reachable_key||0} keyed / ${c.nodes_dark||0} dark`;
+    $("eProd").textContent=(g.prodswitch||{}).state||"—";
+    $("eDot").className="dot "+((g.prodswitch||{}).state==="ON"?"on":"off");
+    $("eRegs").textContent=c.register_files||0;
+    const ns=(j.nodes||[]).slice(0,5);
+    $("estateList").innerHTML=ns.map(n=>{
+      const st=String(n.state||"unknown");
+      const ok=/accessible|live/.test(st) && !/DECOMMISSIONED|TERMINATED|superseded/.test(st);
+      return `<div class="kv"><span><span class="dot ${ok?"on":"off"}"></span>${n.name}</span><b>${st.slice(0,20)}</b></div>`;
+    }).join("")||"<div>—</div>";
+  }catch{ $("estateList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshMaltego(){
   try{
     const r=await fetch("/api/maltego"); const j=await r.json();
@@ -794,13 +822,14 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
 setInterval(refreshKali,60000);
 setInterval(refreshPentagi,60000);
 setInterval(refreshMaltego,60000);
+setInterval(refreshEstate,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

@@ -916,6 +916,14 @@ try:
 except Exception as _maltego_exc:
     print(f"[hud] MALTEGO lane UNAVAILABLE: {type(_maltego_exc).__name__}: {_maltego_exc}", flush=True)
 
+# ESTATE lane (census only — no actuation).
+try:
+    from hud_estate import router as estate_router  # type: ignore
+    app.include_router(estate_router)
+    print("[hud] ESTATE lane mounted: /api/estate (+ /nodes, /gates, /registries, /action=403)", flush=True)
+except Exception as _estate_exc:
+    print(f"[hud] ESTATE lane UNAVAILABLE: {type(_estate_exc).__name__}: {_estate_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

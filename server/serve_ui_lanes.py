@@ -28,6 +28,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+import hud_estate
 import hud_kali
 import hud_maltego
 import hud_pentagi
@@ -38,6 +39,7 @@ app = FastAPI(title="ECXI-AI HUD UI lanes", docs_url=None, redoc_url=None, opena
 app.include_router(hud_kali.router)
 app.include_router(hud_pentagi.router)
 app.include_router(hud_maltego.router)
+app.include_router(hud_estate.router)
 
 
 @app.get("/")
@@ -50,12 +52,14 @@ def health() -> Response:
     k = hud_kali.census()
     p = hud_pentagi.census()
     m = hud_maltego.census()
+    e = hud_estate.census()
     return Response(content=json.dumps({
         "status": "ok",
         "lanes": {
             "KALI": {"counts": k["counts"], "manifest": k["manifest"]},
             "PENTAGI": {"counts": p["counts"], "gates": p["gates"]},
             "MALTEGO": {"counts": m["counts"], "dualuse": m["policy"]["dualuse"]},
+            "ESTATE": {"counts": e["counts"], "prodswitch": e["gates"]["prodswitch"]["state"]},
         },
         "draft_only": True, "live_scan": False,
     }), media_type="application/json")
@@ -71,7 +75,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8751)
     a = ap.parse_args()
     print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
-                      "lanes": ["KALI", "PENTAGI", "MALTEGO"],
+                      "lanes": ["KALI", "PENTAGI", "MALTEGO", "ESTATE"],
                       "series": "ECXI-AI-UI-LANES-20261228"}))
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
 
