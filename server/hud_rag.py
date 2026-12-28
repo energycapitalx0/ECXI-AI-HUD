@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -45,6 +46,8 @@ ROOTS = (
 MAX_FILES = 40
 MAX_BYTES = 30_000_000
 _CACHE: Dict[str, tuple] = {}
+_CENSUS_CACHE: Dict[str, Any] = {"ts": 0.0, "digest": None, "data": None}
+CENSUS_TTL = 45.0
 
 
 def _now() -> str:
@@ -55,7 +58,13 @@ def _md5(p: Path) -> str:
     return hashlib.md5(p.read_bytes()).hexdigest()
 
 
+_CAND_CACHE: Dict[str, Any] = {"ts": 0.0, "paths": None}
+CAND_TTL = 45.0
+
+
 def candidates() -> List[Path]:
+    if _CAND_CACHE["paths"] is not None and time.time() - _CAND_CACHE["ts"] < CAND_TTL:
+        return _CAND_CACHE["paths"]
     out: List[Path] = []
     seen = set()
     for root in ROOTS:
@@ -74,7 +83,9 @@ def candidates() -> List[Path]:
                 seen.add(key)
                 out.append(p)
                 if len(out) >= MAX_FILES:
+                    _CAND_CACHE.update(ts=time.time(), paths=out)
                     return out
+    _CAND_CACHE.update(ts=time.time(), paths=out)
     return out
 
 
@@ -231,10 +242,27 @@ def query(q: str, limit: int = 25) -> Dict[str, Any]:
     }
 
 
+def _digest() -> str:
+    parts = []
+    for p in candidates():
+        try:
+            st = p.stat()
+            parts.append(f"{p}:{st.st_mtime_ns}:{st.st_size}")
+        except OSError:
+            continue
+    return hashlib.md5("|".join(sorted(parts)).encode()).hexdigest()
+
+
 def census() -> Dict[str, Any]:
+    # 45 s result cache: parsing every array on each request made a cold /api/dashboard
+    # exceed a 20 s cron read window. Keyed by (mtime,size) digest so a new array still lands.
+    dig = _digest()
+    hit = _CENSUS_CACHE
+    if hit["data"] and hit["digest"] == dig and time.time() - hit["ts"] < CENSUS_TTL:
+        return hit["data"]
     rows = arrays()
     total_rows = sum(r["rows"] for r in rows)
-    return {
+    out = {
         "schema": SCHEMA,
         "lane": "RAG",
         "surface": "ECXI-AI HUD",
@@ -253,6 +281,8 @@ def census() -> Dict[str, Any]:
         "note": "read-only array census; vectors are never emitted and no embedding is computed here",
         "attribution": ATTR,
     }
+    _CENSUS_CACHE.update(ts=time.time(), digest=dig, data=out)
+    return out
 
 
 def refused() -> JSONResponse:

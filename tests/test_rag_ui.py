@@ -52,6 +52,7 @@ def t_no_bak_arrays():
 
 
 def t_record_dedupe():
+    R._CAND_CACHE.update(ts=0.0, paths=None)
     rows = R.arrays()
     names = [r["name"] for r in rows]
     assert len(names) == len(set(names)), "duplicate array names in census"

@@ -89,6 +89,7 @@ def t_ports_split():
            "LISTEN 0 4096 0.0.0.0:22 0.0.0.0:* users:((\"sshd\",pid=2,fd=3))\n"
            "LISTEN 0 4096 [::]:443 [::]:* users:((\"docker-proxy\",pid=3,fd=3))\n")
     fake = mock.Mock(stdout=out, returncode=0)
+    O._PORT_CACHE.update(ts=0.0, data=None)   # a warm cache would answer this for real
     if not O.shutil.which("ss"):
         return
     with mock.patch.object(O.shutil, "which", lambda n: "/bin/ss"), \
@@ -107,6 +108,7 @@ def t_scope_law():
            "LISTEN 0 4096 0.0.0.0:3978 0.0.0.0:* users:((''hermes'',pid=2,fd=3))\n"
            "LISTEN 0 4096 127.0.0.1:8751 0.0.0.0:* users:((''python3'',pid=3,fd=3))\n")
     fake = mock.Mock(stdout=out, returncode=0)
+    O._PORT_CACHE.update(ts=0.0, data=None)
     with mock.patch.object(O.shutil, "which", lambda n: "/bin/ss"), \
          mock.patch.object(O.subprocess, "run", lambda *a, **k: fake):
         pt = O.ports()

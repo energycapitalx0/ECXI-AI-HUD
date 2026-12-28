@@ -124,11 +124,15 @@ def main() -> None:
 
 def _warm() -> None:
     """Evaluate the aggregate lanes once at start: /api/alerts walks six other censuses."""
-    for mod in ("hud_gates", "hud_observe", "hud_alerts"):
+    for mod in ("hud_gates", "hud_observe", "hud_alerts", "hud_rag"):
         try:
             __import__(mod).census()
         except Exception as exc:  # noqa: BLE001
             print(f"[hud] warm {mod} failed: {type(exc).__name__}", flush=True)
+    try:  # the roll-up walks every lane: warm it last so /api/dashboard answers immediately
+        __import__("hud_dashboard").rollup(force=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[hud] warm dashboard failed: {type(exc).__name__}", flush=True)
 
 
 if __name__ == "__main__":

@@ -115,7 +115,14 @@ def load() -> Dict[str, Any]:
             "memory": _mem()}
 
 
+_PORT_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_CONTAINER_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+LIVE_TTL = 15.0
+
+
 def ports() -> Dict[str, Any]:
+    if _PORT_CACHE["data"] and time.time() - _PORT_CACHE["ts"] < LIVE_TTL:
+        return _PORT_CACHE["data"]
     if shutil.which("ss") is None:
         return {"available": False, "listeners": [], "note": "ss unavailable"}
     try:
@@ -149,13 +156,17 @@ def ports() -> Dict[str, Any]:
                     "public": scope == "public", "process": proc or None})
     out.sort(key=lambda x: (not x["public"], int(x["port"]) if x["port"].isdigit() else 0))
     public = [x for x in out if x["public"]]
-    return {"available": True, "listeners": out, "count": len(out),
+    data = {"available": True, "listeners": out, "count": len(out),
             "public_count": len(public),
             "public": [{"port": x["port"], "addr": x["addr"], "process": x["process"]}
                        for x in public]}
+    _PORT_CACHE.update(ts=time.time(), data=data)
+    return data
 
 
 def containers() -> Dict[str, Any]:
+    if _CONTAINER_CACHE["data"] and time.time() - _CONTAINER_CACHE["ts"] < LIVE_TTL:
+        return _CONTAINER_CACHE["data"]
     if shutil.which("docker") is None:
         return {"available": False, "rows": [], "note": "docker unavailable"}
     fmt = "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
@@ -169,7 +180,9 @@ def containers() -> Dict[str, Any]:
         p = line.split("\t")
         if len(p) >= 3:
             rows.append({"name": p[0], "cpu": p[1], "mem": p[2]})
-    return {"available": True, "rows": rows}
+    data = {"available": True, "rows": rows}
+    _CONTAINER_CACHE.update(ts=time.time(), data=data)
+    return data
 
 
 def events() -> Dict[str, Any]:
