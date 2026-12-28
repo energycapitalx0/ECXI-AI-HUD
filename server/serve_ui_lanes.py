@@ -34,6 +34,7 @@ import hud_estate
 import hud_gates
 import hud_kali
 import hud_maltego
+import hud_observe
 import hud_ops
 import hud_models
 import hud_rag
@@ -54,6 +55,7 @@ app.include_router(hud_gates.router)
 app.include_router(hud_ops.router)
 app.include_router(hud_approvals.router)
 app.include_router(hud_audit.router)
+app.include_router(hud_observe.router)
 
 
 @app.get("/")
@@ -74,6 +76,7 @@ def health() -> Response:
     ops = hud_ops.census()
     ap = hud_approvals.census()
     au = hud_audit.census()
+    ob = hud_observe.census()
     return Response(content=json.dumps({
         "status": "ok",
         "lanes": {
@@ -88,6 +91,7 @@ def health() -> Response:
             "OPS": {"counts": ops["counts"]},
             "APPROVALS": {"counts": ap["counts"]},
             "AUDIT": {"verdict": au["verdict"], "counts": au["counts"]},
+            "OBSERVE": {"counts": ob["counts"], "warnings": ob["warnings"]},
         },
         "draft_only": True, "live_scan": False,
     }), media_type="application/json")
@@ -104,7 +108,7 @@ def main() -> None:
     a = ap.parse_args()
     print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
                       "lanes": ["KALI", "PENTAGI", "MALTEGO", "ESTATE", "SKILLS", "MODELS",
-                                "RAG", "GATES", "OPS", "APPROVALS", "AUDIT"],
+                                "RAG", "GATES", "OPS", "APPROVALS", "AUDIT", "OBSERVE"],
                       "series": "ECXI-AI-UI-LANES-20261228"}))
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
 

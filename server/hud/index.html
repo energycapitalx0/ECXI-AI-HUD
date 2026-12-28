@@ -450,6 +450,17 @@ footer{
         PARITY ONLY · NO SIGN · DRAFT <a href="/hud/audit.html" target="_blank" style="color:var(--cyan)">EVIDENCE ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>OBSERVE</span><span class="num">22</span></h2>
+      <div class="kv"><span><span class="dot" id="obDot"></span>Backends live</span><b id="obLive">—</b></div>
+      <div class="kv"><span>Newest heartbeat</span><b id="obAge">—</b></div>
+      <div class="kv"><span>Load · mem</span><b id="obLoad">—</b></div>
+      <div class="kv"><span>Public listeners</span><b id="obPorts">—</b></div>
+      <div id="obsList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Capture lane</span><b class="warn">REFUSED · ORDER</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        LIVE SIGNALS · READ ONLY · DRAFT <a href="/hud/observe.html" target="_blank" style="color:var(--cyan)">OBSERVE ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -803,6 +814,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshObserve(){
+  try{
+    const r=await fetch("/api/observe"); const j=await r.json();
+    const c=j.counts||{}, ld=j.load||{}, m=(ld.memory||{});
+    $("obLive").textContent=`${c.backends_live??0}/${c.backends??0}`;
+    $("obDot").className="dot "+((c.backends_live||0)>0?"on":"off");
+    $("obAge").textContent=`${c.newest_heartbeat_age_s??"—"} s`;
+    $("obLoad").textContent=`${(ld.load_1_5_15||[0])[0]} ${ld.direction||""} · ${m.used_pct??"?"}%`;
+    $("obPorts").textContent=c.public_listeners??0;
+    $("obsList").innerHTML=(j.warnings||[]).slice(0,4).map(w=>
+      `<div class="kv"><span style="text-align:left;color:var(--warn)">${w}</div>`).join("")
+      ||"<div class='kv'><span class='ok'>no warnings</span></div>";
+  }catch{ $("obsList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshAudit(){
   try{
     const r=await fetch("/api/audit"); const j=await r.json();
@@ -1004,7 +1029,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1019,6 +1044,7 @@ setInterval(refreshGates,60000);
 setInterval(refreshOps,30000);
 setInterval(refreshApprovals,120000);
 setInterval(refreshAudit,120000);
+setInterval(refreshObserve,20000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

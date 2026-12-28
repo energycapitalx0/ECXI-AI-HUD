@@ -980,6 +980,14 @@ try:
 except Exception as _audit_exc:
     print(f"[hud] AUDIT lane UNAVAILABLE: {type(_audit_exc).__name__}: {_audit_exc}", flush=True)
 
+# OBSERVE lane (live signals: heartbeats, load direction, listeners, container stats).
+try:
+    from hud_observe import router as observe_router  # type: ignore
+    app.include_router(observe_router)
+    print("[hud] OBSERVE lane mounted: /api/observe (+ /heartbeat, /ports, /events, /sample=403)", flush=True)
+except Exception as _obs_exc:
+    print(f"[hud] OBSERVE lane UNAVAILABLE: {type(_obs_exc).__name__}: {_obs_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

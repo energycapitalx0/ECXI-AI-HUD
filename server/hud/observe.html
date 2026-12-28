@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · OBSERVE</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:660px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+code{color:var(--cyan)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · OBSERVE</h1>
+  <span class="badge">LIVE SIGNALS</span>
+  <span class="badge red">NO CAPTURE · HITL</span>
+  <span id="warnLine" style="color:var(--txt-dim);font-size:11px">—</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>WARNINGS</h2>
+    <div id="warnBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">LOAD</h2>
+    <div id="loadBox"></div>
+  </section>
+
+  <section>
+    <h2>HEARTBEATS</h2>
+    <div id="hbBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section>
+    <h2>CONTAINERS</h2>
+    <div id="ctBox"></div>
+    <h2 style="margin-top:14px">EVENT TABLES</h2>
+    <div id="evBox"></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>PUBLIC LISTENERS <span id="pubPill" class="pill">—</span></h2>
+    <div class="legend">Bound to <code>0.0.0.0</code>/<code>::</code> — the internet-reachable surface of this seat.
+      Docker-bridge binds (172.x) are listed separately under ALL LISTENERS as BRIDGE, because they are only
+      reachable from containers.</div>
+    <div class="tw"><table>
+      <thead><tr><th>PORT</th><th>ADDRESS</th><th>PROCESS</th></tr></thead>
+      <tbody id="pubRows"><tr><td colspan="3" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>ALL LISTENERS <span id="allPill" class="pill">—</span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>PORT</th><th>ADDRESS</th><th>SCOPE</th><th>PROCESS</th></tr></thead>
+      <tbody id="allRows"><tr><td colspan="4" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY · NO CAPTURE / NO PCAP FROM THIS SURFACE · VALUES READ AT REQUEST TIME · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+  try{
+    const j=await fetch("/api/observe").then(r=>r.json());
+    const c=j.counts||{}, hb=j.heartbeat||{}, ld=j.load||{}, m=ld.memory||{}, pt=j.ports||{}, ct=j.containers||{}, ev=j.events||{};
+    $("warnLine").textContent=`${c.backends_live||0}/${c.backends||0} backends · ${c.public_listeners||0} public listeners · ${c.warnings||0} warnings`;
+
+    $("warnBox").innerHTML=(j.warnings||[]).map(w=>
+      `<div class="kv"><span style="color:var(--warn);text-align:left">${esc(w)}</span></div>`).join("")
+      ||`<div class="kv"><span class="ok">no warnings</span></div>`;
+
+    $("loadBox").innerHTML=
+      `<div class="kv"><span>Load 1/5/15</span><b>${esc((ld.load_1_5_15||[]).join(" / ")||"—")}</b></div>`+
+      `<div class="kv"><span>Δ 1m</span><b class="${(ld.delta_1m||0)>0.05?"warn":"ok"}">${esc(ld.direction||"—")} (${ld.delta_1m??"—"})</b></div>`+
+      `<div class="kv"><span>Memory</span><b class="${(m.used_pct||0)>=90?"err":"ok"}">${m.used_pct??"—"}% of ${m.total_mb??"—"} MB</b></div>`;
+
+    $("hbBox").innerHTML=
+      `<div class="kv"><span>Newest age</span><b>${hb.newest_age_s??"—"} s</b></div>`+
+      `<div class="kv"><span>Live / total</span><b>${hb.live??0} / ${hb.count??0}</b></div>`+
+      `<div class="legend">stale after ${hb.stale_after_s??300}s</div>`+
+      (hb.backends||[]).slice(0,5).map(b=>
+        `<div class="kv"><span>${esc((b.backend_id||"").split("@").pop())}</span><b class="${b.stale?"err":"ok"}">${b.age_s??"—"}s</b></div>`).join("");
+
+    $("ctBox").innerHTML=(ct.rows||[]).map(x=>
+      `<div class="kv"><span>${esc(x.name)}</span><b>${esc(x.cpu)} · ${esc(x.mem)}</b></div>`).join("")
+      ||`<div class="kv"><span>${esc(ct.note||"none")}</span></div>`;
+
+    $("evBox").innerHTML=Object.entries(ev.tables||{}).map(([k,v])=>
+      `<div class="kv"><span>${esc(k)}</span><b class="${v?"ok":"warn"}">${v??"—"}</b></div>`).join("")+
+      `<div class="legend">${esc(ev.note||"")}</div>`;
+
+    $("pubPill").textContent=pt.public_count??0;
+    $("pubRows").innerHTML=(pt.public||[]).map(p=>`<tr>
+      <td class="warn">${esc(p.port)}</td><td>${esc(p.addr)}</td>
+      <td style="color:var(--txt-dim)">${esc(p.process||"—")}</td></tr>`).join("")
+      ||`<tr><td colspan="3" style="color:var(--txt-dim)">none</td></tr>`;
+
+    $("allPill").textContent=pt.count??0;
+    $("allRows").innerHTML=(pt.listeners||[]).map(l=>`<tr>
+      <td>${esc(l.port)}</td><td>${esc(l.addr)}</td>
+      <td class="${l.scope==="public"?"err":(l.scope==="loopback"?"ok":"warn")}">${esc((l.scope||"?").toUpperCase())}</td>
+      <td style="color:var(--txt-dim)">${esc(l.process||"—")}</td></tr>`).join("")
+      ||`<tr><td colspan="4" style="color:var(--txt-dim)">none</td></tr>`;
+  }catch(e){
+    $("pubRows").innerHTML=`<tr><td colspan="3" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>
