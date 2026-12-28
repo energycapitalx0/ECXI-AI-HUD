@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · KALI TOOLCHAIN CENSUS</title>
+<!-- design tokens: HUD palette of record (index.html: --bg/--cyan/--teal/--red/--line/--txt-dim) -->
+<style>
+:root{
+  --bg:#020509; --panel:#04101c; --line:#0b2a3f; --cyan:#38e1ff; --teal:#2ee6a8;
+  --red:#ff4d5e; --warn:#ffb020; --txt:#bfe9f7; --txt-dim:#4c7f96;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+     letter-spacing:.4px}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+       padding:14px 18px;display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+main{padding:16px 18px 40px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px}
+.stat{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:3px;min-width:130px}
+.stat b{display:block;font-size:18px;color:var(--cyan)}
+.stat span{font-size:10px;color:var(--txt-dim);letter-spacing:2px}
+.controls{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+input,select{background:#06101c;border:1px solid var(--line);color:var(--txt);padding:6px 9px;
+  font:inherit;letter-spacing:1px;border-radius:3px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #08202e;font-size:12px}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px;position:sticky;top:56px;background:#020509}
+tr:hover td{background:#04121d}
+.present{color:var(--teal)} .missing{color:var(--red)} .cat{color:var(--txt-dim)}
+.ver{color:var(--txt-dim);font-size:11px;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{margin-top:22px;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · KALI TOOLCHAIN</h1>
+  <span class="badge">DRAFT ONLY</span>
+  <span class="badge red">SCAN REFUSED · HITL</span>
+  <span id="manifest" style="color:var(--txt-dim);font-size:11px">manifest —</span>
+  <a href="/hud/" style="margin-left:auto;color:var(--cyan);font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat"><span>PRESENT</span><b id="sPresent">—</b></div>
+    <div class="stat"><span>MISSING</span><b id="sMissing">—</b></div>
+    <div class="stat"><span>TOTAL</span><b id="sTotal">—</b></div>
+    <div class="stat"><span>CATEGORIES</span><b id="sCats">—</b></div>
+  </div>
+  <div class="controls">
+    <input id="q" placeholder="filter tools…" autocomplete="off" style="min-width:240px">
+    <select id="state"><option value="">all states</option><option>PRESENT</option><option>MISSING</option></select>
+    <select id="cat"><option value="">all categories</option></select>
+    <button id="probe" style="background:#06101c;border:1px solid var(--line);color:var(--cyan);padding:6px 10px;
+      font:inherit;letter-spacing:1px;border-radius:3px;cursor:pointer">PROBE VERSIONS</button>
+  </div>
+  <table>
+    <thead><tr><th>STATE</th><th>TOOL</th><th>CATEGORY</th><th>VERSION / PATH</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="4" class="cat">loading…</td></tr></tbody>
+  </table>
+  <footer>INVENTORY ONLY · NO TARGET INPUT · NO SCAN EXECUTION · PRESENCE = shutil.which ON THIS SEAT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+let DATA=null;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+  if(!DATA)return;
+  const q=$("q").value.toLowerCase(), st=$("state").value, cat=$("cat").value;
+  const rows=(DATA.tools||[]).filter(t=>
+    (!st||t.state===st)&&(!cat||t.category===cat)&&(!q||t.name.toLowerCase().includes(q)));
+  $("rows").innerHTML=rows.length?rows.map(t=>`<tr>
+    <td class="${t.state==="PRESENT"?"present":"missing"}">${t.state==="PRESENT"?"●":"○"} ${t.state}</td>
+    <td>${esc(t.name)}</td><td class="cat">${esc(t.category)}</td>
+    <td class="ver">${esc(t.version||t.path||"—")}</td></tr>`).join("")
+    :`<tr><td colspan="4" class="cat">no match</td></tr>`;
+  const c=DATA.counts||{};
+  $("sPresent").textContent=c.present??"—"; $("sMissing").textContent=c.missing??"—";
+  $("sTotal").textContent=c.total??"—"; $("sCats").textContent=Object.keys(DATA.categories||{}).length;
+  $("manifest").textContent="manifest "+(DATA.manifest?.source||"none")+" · "+(DATA.manifest?.tools_listed||0)+" listed";
+  const sel=$("cat");
+  if(sel.options.length<=1)Object.keys(DATA.categories||{}).sort().forEach(k=>{
+    const o=document.createElement("option");o.textContent=k;sel.appendChild(o);});
+}
+async function load(probe){
+  try{const r=await fetch("/api/kali"+(probe?"?probe=1":""));DATA=await r.json();render();}
+  catch(e){$("rows").innerHTML=`<tr><td colspan="4" class="missing">lane unavailable: ${esc(e.message)}</td></tr>`;}
+}
+["q","state","cat"].forEach(id=>$(id).addEventListener("input",render));
+$("probe").addEventListener("click",()=>load(true));
+load(false);
+</script>
+</body>
+</html>

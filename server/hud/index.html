@@ -334,6 +334,16 @@ footer{
     <div class="panel"><h2><span>AUTOMATIONS</span><span class="num">10</span></h2>
       <div id="jobsList"><div>—</div></div>
     </div>
+    <div class="panel"><h2><span>KALI TOOLCHAIN</span><span class="num">11</span></h2>
+      <div class="kv"><span>Manifest</span><b id="kManifest" title="tools listed in the kali-on-ubuntu manifest (core tools not listed there are added to the census)">—</b></div>
+      <div class="kv"><span><span class="dot" id="kDot"></span>Present · core+manifest</span><b id="kPresent">—</b></div>
+      <div class="bar"><i id="kBar"></i></div>
+      <div id="kaliList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Scan lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        INVENTORY ONLY · NO TARGET INPUT · DRAFT <a href="/hud/kali.html" target="_blank" style="color:var(--cyan)">FULL CENSUS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -687,6 +697,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshKali(){
+  try{
+    const r=await fetch("/api/kali"); const j=await r.json();
+    const c=j.counts||{}, m=j.manifest||{};
+    $("kManifest").textContent=m.source?`${m.source} · ${m.tools_listed}`:"none";
+    $("kPresent").textContent=`${c.present||0}/${c.total||0}`;
+    $("kDot").className="dot "+((c.present||0)>0?"on":"off");
+    $("kBar").style.width=Math.round((c.present||1)/(c.total||1)*100)+"%";
+    const core=(j.tools||[]).filter(t=>(j.core||[]).includes(t.name));
+    $("kaliList").innerHTML=core.map(t=>
+      `<div class="kv"><span><span class="dot ${t.state==="PRESENT"?"on":"off"}"></span>${t.name}</span><b>${t.state==="PRESENT"?(t.version||"present"):"missing"}</b></div>`
+    ).join("")||"<div>—</div>";
+  }catch{ $("kaliList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshMachines(){
   try{
     const r=await fetch("/api/machines"); const j=await r.json();
@@ -723,10 +747,11 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
+setInterval(refreshKali,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

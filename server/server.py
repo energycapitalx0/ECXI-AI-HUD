@@ -890,6 +890,17 @@ async def summon(request: Request) -> JSONResponse:
 _WORKER_CACHE: dict = {"ts": 0.0, "data": [], "refreshing": False}
 
 
+# ---------------------------------------------------------------- KALI lane
+# ECXI-AI UI wiring, lane 1. The router lives in hud_kali.py so the surface is
+# testable without the voice stack (anthropic/RealtimeSTT) installed.
+try:
+    from hud_kali import router as kali_router  # type: ignore
+    app.include_router(kali_router)
+    print("[hud] KALI lane mounted: /api/kali (+ /manifest, /tool/<name>, /scan=403)", flush=True)
+except Exception as _kali_exc:  # never take the HUD down for one lane
+    print(f"[hud] KALI lane UNAVAILABLE: {type(_kali_exc).__name__}: {_kali_exc}", flush=True)
+
+
 @app.get("/api/machines")
 async def machines() -> JSONResponse:
     """Local (Mac) stats + configured remote workers.
