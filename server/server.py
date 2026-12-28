@@ -932,6 +932,14 @@ try:
 except Exception as _skills_exc:
     print(f"[hud] SKILLS lane UNAVAILABLE: {type(_skills_exc).__name__}: {_skills_exc}", flush=True)
 
+# MODELS lane (seat brain + EPOCHAI catalog + local runtimes — read only).
+try:
+    from hud_models import router as models_router  # type: ignore
+    app.include_router(models_router)
+    print("[hud] MODELS lane mounted: /api/models (+ /seat, /catalog, /local, /switch=403)", flush=True)
+except Exception as _models_exc:
+    print(f"[hud] MODELS lane UNAVAILABLE: {type(_models_exc).__name__}: {_models_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

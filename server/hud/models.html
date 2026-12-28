@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · MODEL PLANE</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:640px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.pill.on{border-color:var(--teal);color:var(--teal)}
+.pill.off{border-color:var(--red);color:var(--red)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+button{background:#06101c;border:1px solid var(--line);color:var(--cyan);padding:5px 10px;font:inherit;
+  letter-spacing:1px;border-radius:3px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · MODELS</h1>
+  <span class="badge">READ ONLY</span>
+  <span class="badge red">NO BRAIN SWITCH · HITL</span>
+  <span class="badge teal">NO KEY VALUES</span>
+  <span id="seatLine" style="color:var(--txt-dim);font-size:11px">seat —</span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+</header>
+<main>
+  <section>
+    <h2>SEAT BRAIN</h2>
+    <div id="seatBox"><div class="kv"><span>loading…</span></div></div>
+    <h2 style="margin-top:14px">ALIGNMENT</h2>
+    <div id="alignBox"></div>
+  </section>
+
+  <section>
+    <h2>CREDENTIAL POSTURE <span class="pill">NAMES ONLY</span></h2>
+    <div id="credBox"></div>
+    <div class="legend" id="credLaw"></div>
+  </section>
+
+  <section>
+    <h2>LOCAL RUNTIMES
+      <button id="probeBtn" style="float:right;margin-top:-4px">PROBE</button></h2>
+    <div id="localBox"><div class="kv"><span>unprobed</span></div></div>
+    <div class="legend">A dark local port is normal — this seat runs the remote provider.
+      PROBE opens one TCP connect plus one GET per runtime.</div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>EPOCHAI CATALOG OF RECORD <span id="catSeries" class="pill">—</span></h2>
+    <div class="legend">Prices are per million tokens (USD). The catalog is the single source for ids,
+      limits and pricing — the seat's model id and this table are compared, never assumed equal.</div>
+    <div class="tw"><table>
+      <thead><tr><th>MODEL ID</th><th>UPSTREAM</th><th>ROLE</th><th>CONTEXT</th><th>MAX OUT</th>
+        <th>IN $/M</th><th>CACHED $/M</th><th>OUT $/M</th></tr></thead>
+      <tbody id="modelRows"><tr><td colspan="8" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>READ ONLY MODEL PLANE · NO KEY VALUES · NO BRAIN SWITCH FROM THIS SURFACE · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let DATA=null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function fmtCtx(n){if(!n)return "—";return n>=1048576?(n/1048576).toFixed(0)+"M":Math.round(n/1024)+"k";}
+function render(){
+  if(!DATA)return;
+  const s=DATA.seat||{}, c=DATA.counts||{}, al=DATA.alignment||{}, cat=DATA.catalog||{}, cr=DATA.credentials||{};
+  $("seatLine").textContent=`seat ${c.seat_provider||"?"} · ${c.seat_model||"?"}`;
+  $("seatBox").innerHTML=
+    `<div class="kv"><span>Provider</span><b>${esc(s.provider)}</b></div>`+
+    `<div class="kv"><span>Model</span><b>${esc(s.default||s.model)}</b></div>`+
+    `<div class="kv"><span>Base URL</span><b style="font-size:11px">${esc(s.base_url)}</b></div>`+
+    `<div class="kv"><span>Config</span><b style="font-size:11px">${esc((s.config||"").split("/").slice(-2).join("/"))}</b></div>`+
+    `<div class="kv"><span>Config md5</span><b style="font-size:11px">${esc(s.md5||"—")}</b></div>`;
+
+  const ok=!!al.seat_is_estate_branded;
+  $("alignBox").innerHTML=
+    `<div class="kv"><span>Gateway-aligned</span><b class="${ok?"ok":"warn"}">${ok?"YES (estate-branded)":"NO (upstream id)"}</b></div>`+
+    `<div class="kv"><span>Catalog equivalent</span><b>${esc(al.catalog_equivalent||"none")}</b></div>`+
+    `<div class="legend">${esc(al.note||"")}</div>`;
+
+  $("credBox").innerHTML=Object.entries(cr.providers||{}).map(([k,v])=>
+    `<div class="kv"><span>${esc(k)}</span><b class="${v.configured?"ok":"err"}">${v.configured?"CONFIGURED":"—"}</b></div>`).join("");
+  $("credLaw").textContent=`${cr.env_keys_present||0} credential rows across ${(cr.planes||[]).length} planes · ${cr.law||""}`;
+
+  $("catSeries").textContent=(cat.series||"—")+" · "+(cat.brand||"");
+  $("modelRows").innerHTML=(cat.models||[]).map(m=>{
+    const p=m.pricing_per_million_usd||{};
+    return `<tr><td>${esc(m.id)}${al.catalog_equivalent===m.id?' <span class="pill on">SEAT</span>':""}</td>
+      <td style="color:var(--txt-dim)">${esc(m.upstream_id)}</td>
+      <td>${esc(m.role)}</td><td>${fmtCtx(m.context_window)}</td>
+      <td>${m.max_output_tokens?Math.round(m.max_output_tokens/1024)+"k":"—"}</td>
+      <td>${p.input!=null?"$"+p.input:"—"}</td>
+      <td style="color:var(--txt-dim)">${p.cached_input!=null?"$"+p.cached_input:"—"}</td>
+      <td>${p.output!=null?"$"+p.output:"—"}</td></tr>`;
+  }).join("")||`<tr><td colspan="8" style="color:var(--txt-dim)">no catalog on this seat</td></tr>`;
+}
+function renderLocal(rows){
+  $("localBox").innerHTML=(rows||[]).map(l=>{
+    const cls=l.state==="LIVE"?"ok":(l.state==="DARK"?"err":"warn");
+    return `<div class="kv"><span>${esc(l.name)} :${l.port}</span>
+      <b class="${cls}">${esc(l.state)}${l.models!=null?" · "+l.models+" models":""}</b></div>`;
+  }).join("")||`<div class='kv'><span>none</span></div>`;
+}
+async function load(probe){
+  try{
+    DATA=await fetch("/api/models").then(r=>r.json());
+    render(); renderLocal(DATA.local);
+    if(probe){
+      const l=await fetch("/api/models/local?probe=1").then(r=>r.json());
+      renderLocal(l.local);
+    }
+  }catch(e){
+    $("modelRows").innerHTML=`<tr><td colspan="8" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+$("probeBtn").addEventListener("click",async()=>{
+  const b=$("probeBtn"); if(b.disabled) return;
+  b.disabled=true; const old=b.textContent; b.textContent="PROBING…";
+  try{ await load(true); } finally { b.textContent=old; b.disabled=false; }
+});
+load(false);
+</script>
+</body>
+</html>

@@ -385,6 +385,17 @@ footer{
         READ ONLY · NO MUTATION · DRAFT <a href="/hud/skills.html" target="_blank" style="color:var(--cyan)">CANON + DRIFT ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>MODELS</span><span class="num">16</span></h2>
+      <div class="kv"><span>Seat brain</span><b id="moSeat">—</b></div>
+      <div class="kv"><span><span class="dot" id="moDot"></span>Gateway-aligned</span><b id="moAlign">—</b></div>
+      <div class="kv"><span>Catalog models</span><b id="moCatalog">—</b></div>
+      <div class="kv"><span>Providers configured</span><b id="moProv">—</b></div>
+      <div id="modelsList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Switch lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        READ ONLY · NO KEY VALUES · DRAFT <a href="/hud/models.html" target="_blank" style="color:var(--cyan)">MODEL PLANE ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -738,6 +749,23 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshModels(){
+  try{
+    const r=await fetch("/api/models"); const j=await r.json();
+    const c=j.counts||{}, al=j.alignment||{}, cat=j.catalog||{};
+    $("moSeat").textContent=`${(c.seat_provider||"?").slice(0,12)} · ${(c.seat_model||"?").slice(0,26)}`;
+    $("moAlign").textContent=al.seat_is_estate_branded?"ESTATE-BRANDED":"UPSTREAM ID";
+    $("moDot").className="dot "+(al.seat_is_estate_branded?"on":"off");
+    $("moCatalog").textContent=c.catalog_models??0;
+    $("moProv").textContent=`${c.providers_configured??0} · ${c.env_keys_present??0} keys`;
+    const ms=(cat.models||[]).slice(0,4);
+    $("modelsList").innerHTML=ms.map(m=>{
+      const p=(m.pricing_per_million_usd||{}).input;
+      const cw=m.context_window?`${Math.round(m.context_window/1024)}k`:"—";
+      return `<div class="kv"><span><span class="dot ${al.catalog_equivalent===m.id?"on":"off"}"></span>${m.id.replace("ecxiai-","")}</span><b>${cw}${p!=null?` · $${p}/M`:""}</b></div>`;
+    }).join("")||"<div>—</div>";
+  }catch{ $("modelsList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshSkillsCanon(){
   try{
     const r=await fetch("/api/skills"); const j=await r.json();
@@ -847,7 +875,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -856,6 +884,7 @@ setInterval(refreshPentagi,60000);
 setInterval(refreshMaltego,60000);
 setInterval(refreshEstate,60000);
 setInterval(refreshSkillsCanon,120000);
+setInterval(refreshModels,120000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){
