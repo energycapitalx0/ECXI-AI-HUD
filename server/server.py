@@ -1021,6 +1021,14 @@ try:
 except Exception as _th_exc:
     print(f"[hud] THIN lane UNAVAILABLE: {type(_th_exc).__name__}: {_th_exc}", flush=True)
 
+# INCIDENTS lane (security events as a console surface; closure is a human write).
+try:
+    from hud_incidents import router as incidents_router  # type: ignore
+    app.include_router(incidents_router)
+    print("[hud] INCIDENTS lane mounted: /api/incidents (+ /{id}, /{id}/close=403)", flush=True)
+except Exception as _in_exc:
+    print(f"[hud] INCIDENTS lane UNAVAILABLE: {type(_in_exc).__name__}: {_in_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

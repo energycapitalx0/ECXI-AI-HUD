@@ -505,6 +505,16 @@ footer{
         SEAT PROFILE · FLOOR COUPLING · DRAFT <a href="/hud/thin.html" target="_blank" style="color:var(--cyan)">THIN ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>INCIDENTS</span><span class="num">27</span></h2>
+      <div class="kv"><span><span class="dot" id="inDot"></span>Open</span><b id="inOpen">—</b></div>
+      <div class="kv"><span>Highest</span><b id="inHigh">—</b></div>
+      <div class="kv"><span>Untriaged</span><b id="inUntri">—</b></div>
+      <div id="incList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Close lane</span><b class="warn">HUMAN ONLY · 403</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        SECURITY EVENTS · READ ONLY <a href="/hud/incidents.html" target="_blank" style="color:var(--cyan)">INCIDENTS ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -858,6 +868,19 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshIncidents(){
+  try{
+    const r=await fetch("/api/incidents"); const j=await r.json(); const c=j.counts||{};
+    $("inOpen").textContent=c.open??0;
+    $("inHigh").textContent=c.high?`${c.high} HIGH`:"none";
+    $("inHigh").className=c.high?"err":"ok";
+    $("inUntri").textContent=c.untriaged??0;
+    $("inDot").className="dot "+(c.open?"off":"on");
+    $("incList").innerHTML=(j.incidents||[]).slice(0,2).map(x=>
+      `<div class="kv"><span style="text-align:left;color:var(--warn)">${String(x.id).slice(-22)} · ${String(x.state)}</span></div>`).join("")
+      ||"<div class='kv'><span>none</span></div>";
+  }catch{ $("incList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshThin(){
   try{
     const r=await fetch("/api/thin"); const j=await r.json();
@@ -1130,7 +1153,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();refreshIncidents();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1150,6 +1173,7 @@ setInterval(refreshAlerts,30000);
 setInterval(refreshDashboard,45000);
 setInterval(refreshReversed,60000);
 setInterval(refreshThin,60000);
+setInterval(refreshIncidents,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

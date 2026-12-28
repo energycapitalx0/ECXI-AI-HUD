@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · INCIDENTS</title>
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;--red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--red)}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)}.kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important}.err{color:var(--red)!important}.ok{color:var(--teal)!important}
+.card{border:1px solid #12313f;border-radius:3px;padding:10px;margin-bottom:10px}
+.card.high{border-color:#5a1d26;box-shadow:inset 3px 0 0 var(--red)}
+.card.medium{border-color:#4a3a10;box-shadow:inset 3px 0 0 var(--warn)}
+ul{margin:6px 0 0;padding-left:18px}li{margin:2px 0;font-size:12px;color:var(--txt)}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}code{color:var(--cyan)}
+</style></head><body>
+<header><h1>ECXI-AI · INCIDENTS</h1><span class="badge red">OPEN-HUMAN</span>
+<span class="badge">NO CLOSE FROM CONSOLE</span>
+<span id="line" style="color:var(--txt-dim);font-size:11px">—</span>
+<a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a></header>
+<main>
+<section style="grid-column:1/-1"><h2>INCIDENT REGISTERS</h2>
+<div class="legend">Read from <code>/opt/data/ECXI-INCIDENT-*/INCIDENT-*.json</code>. An incident with no
+<code>actions_taken</code> is shown as <b class="err">untriaged</b>, not as low severity — the worst state
+is the one where nobody wrote down what happened.</div>
+<div id="list"><div class="kv"><span>loading…</span></div></div>
+</section>
+<section style="grid-column:1/-1"><h2>SEARCHED</h2><div id="searched" class="legend"></div></section>
+<footer>READ ONCE PER REFRESH · CLOSURE IS A HUMAN WRITE INTO THE REGISTER · DRAFT<br>POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main><script>
+"use strict";const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+ try{
+  const j=await fetch("/api/incidents").then(r=>r.json());
+  const c=j.counts||{};
+  $("line").textContent=`${c.open} open · ${c.high} high · ${c.untriaged} untriaged · ${c.total} total`;
+  $("list").innerHTML=(j.incidents||[]).map(x=>`
+    <div class="card ${x.severity}">
+      <div class="kv"><span>${esc(x.id)}</span><b class="${x.severity==="high"?"err":"warn"}">${esc(x.severity.toUpperCase())} · ${esc(x.state)}</b></div>
+      <div class="kv"><span>subject</span><b>${esc(x.subject)}</b></div>
+      <div class="legend" style="margin-top:6px;color:var(--txt)">${esc(x.summary)}</div>
+      <div class="legend">payload sha256 ${esc(x.payload_sha256_16)}… · ${esc(x.payload_bytes)} bytes · register <code>${esc(x.register)}</code></div>
+      <div class="legend" style="margin-top:6px"><b class="ok">actions taken</b><ul>${(x.actions_taken||[]).map(a=>`<li>${esc(a)}</li>`).join("")||'<li class="err">none recorded — untriaged</li>'}</ul></div>
+      <div class="legend"><b class="warn">required next</b><ul>${(x.required_next||[]).map(a=>`<li>${esc(a)}</li>`).join("")||"<li>—</li>"}</ul></div>
+    </div>`).join("")||`<div class="kv"><span>no incident registers found</span></div>`;
+  $("searched").innerHTML=(j.searched||[]).map(s=>`· ${esc(s)}`).join("<br>");
+ }catch(e){$("list").innerHTML=`<div class="err">lane unavailable: ${esc(e.message)}</div>`}
+}
+load();setInterval(load,60000);
+</script></body></html>
