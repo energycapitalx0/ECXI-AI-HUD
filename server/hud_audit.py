@@ -65,14 +65,16 @@ def _git(*args: str) -> Optional[str]:
 
 
 def chain() -> Dict[str, Any]:
-    log = _git("log", f"-{MAX_COMMITS}", "--format=%H|%h|%s|%aI")
+    # subject LAST: commit subjects legitimately contain "|" (e.g. "research|audit"),
+    # and splitting on a fixed index silently moved the tail of the subject into `at`
+    log = _git("log", f"-{MAX_COMMITS}", "--format=%H|%h|%aI|%s")
     commits = []
     if log:
         for line in log.splitlines():
             parts = line.split("|", 3)
             if len(parts) == 4:
                 commits.append({"sha": parts[0], "short": parts[1],
-                                "subject": parts[2][:100], "at": parts[3]})
+                                "at": parts[2], "subject": parts[3][:120]})
     head = _git("rev-parse", "HEAD")
     floor_head = None
     fh = Path(FLOOR) / "REPO-HEAD.txt"

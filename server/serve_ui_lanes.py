@@ -31,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 import hud_alerts
 import hud_approvals
 import hud_audit
+import hud_dashboard
 import hud_estate
 import hud_gates
 import hud_kali
@@ -58,6 +59,7 @@ app.include_router(hud_approvals.router)
 app.include_router(hud_audit.router)
 app.include_router(hud_observe.router)
 app.include_router(hud_alerts.router)
+app.include_router(hud_dashboard.router)
 
 
 @app.get("/")
@@ -80,6 +82,7 @@ def health() -> Response:
     au = hud_audit.census()
     ob = hud_observe.census()
     al = hud_alerts.census()
+    db = hud_dashboard.rollup()
     return Response(content=json.dumps({
         "status": "ok",
         "lanes": {
@@ -96,6 +99,7 @@ def health() -> Response:
             "AUDIT": {"verdict": au["verdict"], "counts": au["counts"]},
             "OBSERVE": {"counts": ob["counts"], "warnings": ob["warnings"]},
             "ALERTS": {"counts": al["counts"], "highest": al["highest"]},
+            "DASHBOARD": {"overall": db["overall"], "counts": db["counts"]},
         },
         "draft_only": True, "live_scan": False,
     }), media_type="application/json")
@@ -113,14 +117,14 @@ def main() -> None:
     _warm()
     print(json.dumps({"serving": f"http://{a.host}:{a.port}/hud/index.html",
                       "lanes": ["KALI", "PENTAGI", "MALTEGO", "ESTATE", "SKILLS", "MODELS",
-                                "RAG", "GATES", "OPS", "APPROVALS", "AUDIT", "OBSERVE", "ALERTS"],
+                                "RAG", "GATES", "OPS", "APPROVALS", "AUDIT", "OBSERVE", "ALERTS", "DASHBOARD"],
                       "series": "ECXI-AI-UI-LANES-20261228"}))
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
 
 
 def _warm() -> None:
     """Evaluate the aggregate lanes once at start: /api/alerts walks six other censuses."""
-    for mod in ("hud_alerts", "hud_gates", "hud_observe"):
+    for mod in ("hud_gates", "hud_observe", "hud_alerts"):
         try:
             __import__(mod).census()
         except Exception as exc:  # noqa: BLE001

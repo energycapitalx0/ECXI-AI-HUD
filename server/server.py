@@ -996,6 +996,15 @@ try:
 except Exception as _al_exc:
     print(f"[hud] ALERTS lane UNAVAILABLE: {type(_al_exc).__name__}: {_al_exc}", flush=True)
 
+# DASHBOARD lane (cross-lane roll-up, drill-through, federated search, manifest).
+try:
+    from hud_dashboard import router as dashboard_router  # type: ignore
+    app.include_router(dashboard_router)
+    print("[hud] DASHBOARD lane mounted: /api/dashboard (+ /matrix, /timeline, /search, "
+          "/drill/<lane>, /manifest, /export=403)", flush=True)
+except Exception as _db_exc:
+    print(f"[hud] DASHBOARD lane UNAVAILABLE: {type(_db_exc).__name__}: {_db_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:

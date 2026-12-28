@@ -472,6 +472,17 @@ footer{
         RULES OVER LIVE SIGNALS · DRAFT <a href="/hud/alerts.html" target="_blank" style="color:var(--cyan)">ALERTS ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>DASHBOARD</span><span class="num">24</span></h2>
+      <div class="kv"><span>Overall</span><b id="dbOverall">—</b></div>
+      <div class="kv"><span>Lanes ok / warn / fail</span><b id="dbLanes">—</b></div>
+      <div class="kv"><span>Skills · arrays · nodes</span><b id="dbKpi">—</b></div>
+      <div class="kv"><span>HITL · alerts · services</span><b id="dbKpi2">—</b></div>
+      <div id="dbList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Export lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        CROSS-LANE ROLL-UP · SEARCH · DRILL <a href="/hud/dashboard.html" target="_blank" style="color:var(--cyan)">DASHBOARD ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -825,6 +836,21 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshDashboard(){
+  try{
+    const r=await fetch("/api/dashboard"); const j=await r.json();
+    const c=j.counts||{}, k=j.kpis||{};
+    $("dbOverall").textContent=(j.overall||"—").toUpperCase();
+    $("dbOverall").className=(j.overall==="ok"?"ok":(j.overall==="fail"?"err":"warn"));
+    $("dbLanes").textContent=`${c.ok||0} / ${c.warn||0} / ${c.fail||0}`;
+    $("dbKpi").textContent=`${k.skills??"?"} · ${k.arrays??"?"} · ${k.nodes??"?"}`;
+    $("dbKpi2").textContent=`${k.hitl_actions??"?"} · ${k.alerts_firing??"?"} · ${k.services_up??"?"}`;
+    const bad=(j.lanes||[]).filter(l=>l.state!=="ok").slice(0,4);
+    $("dbList").innerHTML=bad.map(l=>
+      `<div class="kv"><span style="text-align:left">${l.state} · ${l.lane}</span></div>`).join("")
+      ||"<div class='kv'><span class='ok'>all lanes ok</span></div>";
+  }catch{ $("dbList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshAlerts(){
   try{
     const r=await fetch("/api/alerts"); const j=await r.json();
@@ -1054,7 +1080,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1071,6 +1097,7 @@ setInterval(refreshApprovals,120000);
 setInterval(refreshAudit,120000);
 setInterval(refreshObserve,20000);
 setInterval(refreshAlerts,30000);
+setInterval(refreshDashboard,45000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · DASHBOARD</title>
+<!-- design tokens: HUD palette of record (index.html) -->
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;
+      --red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);
+  padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 10px #0af6}
+.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}
+.badge.teal{border-color:var(--teal);color:var(--teal)}
+#overall{font-size:12px;letter-spacing:2px;padding:3px 9px;border:1px solid var(--teal);color:var(--teal);border-radius:2px}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)} .kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important} .err{color:var(--red)!important} .ok{color:var(--teal)!important}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.tw table{min-width:680px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px;vertical-align:top}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+.pill{font-size:9px;letter-spacing:1.5px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}
+a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}
+code{color:var(--cyan)}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.tile{border:1px solid var(--line);border-radius:3px;padding:9px 11px;background:#030d18}
+.tile .n{font-size:19px;color:var(--cyan);letter-spacing:1px}
+.tile .l{font-size:9px;letter-spacing:1.6px;color:var(--txt-dim);margin-top:3px}
+input{background:#06101c;border:1px solid var(--line);color:var(--txt);padding:6px 9px;font:inherit;
+  letter-spacing:1px;border-radius:3px;min-width:240px}
+input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button{background:#06101c;border:1px solid var(--line);color:var(--cyan);padding:6px 10px;font:inherit;
+  letter-spacing:1px;border-radius:3px;cursor:pointer}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;background:#4c7f96}
+.dot.ok{background:var(--teal);box-shadow:0 0 6px #2ee6a8}
+.dot.warn{background:var(--warn);box-shadow:0 0 6px #ffb020}
+.dot.fail{background:var(--red);box-shadow:0 0 6px #ff4d5e}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECXI-AI · DASHBOARD</h1>
+  <span class="badge">CROSS-LANE</span>
+  <span id="overall">—</span>
+  <span id="headline" style="color:var(--txt-dim);font-size:11px"></span>
+  <a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a>
+  <a href="/api/dashboard/manifest" style="font-size:11px;text-decoration:none">manifest</a>
+</header>
+<main>
+  <section style="grid-column:1/-1">
+    <h2>KPIs</h2>
+    <div class="tiles" id="tiles"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>LANES <span id="lanePill" class="pill">—</span></h2>
+    <div class="legend">Every row is that lane's own census, read through its status rule. Click a lane for its page
+      or its drill-through.</div>
+    <div class="tw"><table>
+      <thead><tr><th>STATE</th><th>LANE</th><th>WHY</th><th>PROBE</th><th>LINKS</th></tr></thead>
+      <tbody id="laneRows"><tr><td colspan="5" class="err">loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>FEDERATED SEARCH <span class="pill">each source reports its own method</span></h2>
+    <div class="ctl">
+      <input id="q" placeholder="term across skills · rag · approvals · receipts · commits" autocomplete="off">
+      <button id="go">SEARCH</button>
+      <span class="legend" id="qInfo"></span>
+    </div>
+    <div id="qOut"></div>
+  </section>
+
+  <section>
+    <h2>TIMELINE</h2>
+    <div id="tlBox"><div class="kv"><span>loading…</span></div></div>
+  </section>
+
+  <section>
+    <h2>DRILL-THROUGH</h2>
+    <div id="drillBox" class="legend">pick a lane above to see its cross-links</div>
+  </section>
+
+  <footer>ROLL-UP ONLY · NO DATA OF ITS OWN · EXPORT REFUSED (HITL) · DRAFT<br>
+  POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function tile(n,l){return `<div class="tile"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`}
+async function drill(lane){
+  $("drillBox").textContent="loading "+lane+"…";
+  try{
+    const d=await fetch("/api/dashboard/drill/"+encodeURIComponent(lane)).then(r=>r.json());
+    $("drillBox").innerHTML=
+      `<div class="kv"><span>State</span><b class="${d.state==="ok"?"ok":(d.state==="fail"?"err":"warn")}">${esc(d.state)}</b></div>`+
+      `<div class="kv"><span>Why</span><b>${esc(d.reason)}</b></div>`+
+      `<div class="kv"><span>API</span><b>${esc(d.api)}</b></div>`+
+      `<div class="kv"><span>HITL route</span><b class="warn">${esc(d.hitl_action||"none")}</b></div>`+
+      (d.alerts||[]).map(a=>`<div class="kv"><span>Alert</span><b class="err">${esc(a.id)}</b></div>`).join("")+
+      `<div class="legend">${(d.cross_links||[]).map(c=>"→ "+esc(c.to)+": "+esc(c.why)).join("<br>")}</div>`;
+  }catch(e){ $("drillBox").textContent="drill failed: "+e.message; }
+}
+async function search(){
+  const q=$("q").value.trim(); if(!q) return;
+  $("qInfo").textContent="searching…"; $("qOut").innerHTML="";
+  try{
+    const j=await fetch("/api/dashboard/search?q="+encodeURIComponent(q)+"&limit=5").then(r=>r.json());
+    $("qInfo").textContent=`${j.hits} hits`;
+    $("qOut").innerHTML=Object.entries(j.sources||{}).map(([k,v])=>{
+      const hits=(v.hits||[]).slice(0,4).map(h=>{
+        const t=typeof h==="string"?h:(h.name||h.ref||h.short||h.path||JSON.stringify(h));
+        return `<div class="legend">· ${esc(String(t).slice(0,90))}</div>`;
+      }).join("");
+      return `<div class="kv"><span>${esc(k)} <span class="pill">${esc(v.method||"")}</span></span><b>${v.count??0}</b></div>${hits}`;
+    }).join("");
+  }catch(e){ $("qInfo").textContent="search failed: "+e.message; }
+}
+async function load(){
+  try{
+    const j=await fetch("/api/dashboard").then(r=>r.json());
+    const c=j.counts||{}, k=j.kpis||{};
+    const col={ok:"var(--teal)",warn:"var(--warn)",fail:"var(--red)"}[j.overall]||"var(--txt-dim)";
+    $("overall").textContent=(j.overall||"—").toUpperCase();
+    $("overall").style.color=col; $("overall").style.borderColor=col;
+    $("headline").textContent=j.headline||"";
+
+    $("tiles").innerHTML=[
+      tile(k.skills,"SKILLS / "+k.skill_lanes+" LANES"),
+      tile(k.arrays,"RAG ARRAYS"),
+      tile((k.rag_rows||0).toLocaleString(),"RAG ROWS"),
+      tile(k.nodes,"ESTATE NODES"),
+      tile(k.hitl_actions,"HITL ACTIONS"),
+      tile(k.alerts_firing,"ALERTS FIRING"),
+      tile(k.services_up,"SERVICES UP"),
+      tile(k.commits,"COMMITS"),
+      tile(k.receipts,"RECEIPTS"),
+      tile(k.delivery_entries,"DELIVERY ENTRIES"),
+      tile(k.public_listeners,"PUBLIC LISTENERS"),
+      tile((k.mem_pct??"—")+"%","MEMORY")
+    ].join("");
+
+    $("lanePill").textContent=`${c.ok||0} ok / ${c.warn||0} warn / ${c.fail||0} fail`;
+    $("laneRows").innerHTML=(j.lanes||[]).map(l=>`<tr>
+      <td><span class="dot ${esc(l.state)}"></span>${esc((l.state||"").toUpperCase())}</td>
+      <td><code>${esc(l.lane)}</code></td>
+      <td style="color:var(--txt-dim)">${esc(l.reason)}</td>
+      <td class="${l.read_only?"ok":"warn"}">${l.read_only?"read-only":"WRITES"}</td>
+      <td><a href="${esc(l.page)}" target="_blank">page</a> ·
+          <a href="#" data-lane="${esc(l.lane)}" class="drill">drill</a> ·
+          <a href="${esc(l.api)}" target="_blank">api</a></td></tr>`).join("");
+
+    document.querySelectorAll("a.drill").forEach(a=>{
+      a.addEventListener("click",e=>{e.preventDefault();drill(a.dataset.lane);});
+    });
+
+    $("tlBox").innerHTML=(j.timeline_head||[]).slice(0,8).map(e=>
+      `<div class="kv"><span>${esc((e.at||"").slice(0,19).replace("T"," "))}</span><b>${esc(e.kind)} · ${esc(String(e.text||"").slice(0,44))}</b></div>`
+    ).join("")||"<div class='kv'><span>no events</span></div>";
+  }catch(e){
+    $("laneRows").innerHTML=`<tr><td colspan="5" class="err">lane unavailable: ${esc(e.message)}</td></tr>`;
+  }
+}
+$("go").addEventListener("click",search);
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search();});
+load();
+</script>
+</body>
+</html>
