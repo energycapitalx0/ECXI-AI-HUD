@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECXI-AI · THIN</title>
+<style>
+:root{--bg:#020509;--panel:#04101c;--line:#0b2a3f;--cyan:#38e1ff;--teal:#2ee6a8;--red:#ff4d5e;--warn:#ffb020;--txt:#bfe9f7;--txt-dim:#4c7f96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;overflow-x:hidden}
+header{position:sticky;top:0;background:linear-gradient(180deg,#031019,#020509);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;z-index:5}
+h1{font-size:15px;margin:0;letter-spacing:3px;color:var(--cyan)}.badge{font-size:9px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:2px}
+.badge.red{border-color:var(--red);color:var(--red)}.badge.teal{border-color:var(--teal);color:var(--teal)}
+main{padding:16px 18px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:1500px;margin:0 auto;width:100%}
+section{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:12px 14px}
+h2{font-size:11px;letter-spacing:3px;color:var(--cyan);margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #071b28}.kv:last-child{border-bottom:none}
+.kv span{color:var(--txt-dim)}.kv b{color:var(--cyan);font-weight:500;text-align:right}
+.warn{color:var(--warn)!important}.err{color:var(--red)!important}.ok{color:var(--teal)!important}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}.tw table{min-width:640px}
+th,td{text-align:left;padding:5px 7px;border-bottom:1px solid #08202e;font-size:12px}
+th{color:var(--txt-dim);font-size:10px;letter-spacing:2px}.pill{font-size:9px;border:1px solid var(--line);color:var(--txt-dim);padding:1px 6px;border-radius:2px;margin-left:6px}
+.legend{color:var(--txt-dim);font-size:11px;margin:2px 0 8px}a{color:var(--cyan)}
+footer{grid-column:1/-1;color:var(--txt-dim);font-size:10px;letter-spacing:2px}code{color:var(--cyan)}
+</style></head><body>
+<header><h1>ECXI-AI · THIN</h1><span class="badge">SEAT PROFILE</span><span class="badge red">NO PROVISION · HITL</span>
+<span id="line" style="color:var(--txt-dim);font-size:11px">—</span><a href="/hud/" style="margin-left:auto;font-size:11px;text-decoration:none">← HUD</a></header>
+<main>
+<section><h2>PROFILE</h2><div id="profBox"><div class="kv"><span>loading…</span></div></div></section>
+<section><h2>COUPLING</h2><div id="coupBox"></div></section>
+<section><h2>HANDOFFS</h2><div id="hoBox"></div></section>
+<section style="grid-column:1/-1"><h2>FLOORS <span id="floorPill" class="pill">—</span></h2>
+<div class="legend">Today's floors under <code>/home/webb/&lt;date&gt;/</code>: MANIFEST entry count and local md5 parity.
+NAS parity is opt-in via <a href="/api/thin/floors?probe=1">?probe=1</a> — it shells out to ssh.</div>
+<div class="tw"><table><thead><tr><th>PID</th><th>MANIFEST</th><th>ENTRIES</th><th>LOCAL OK</th><th>BAD</th><th>TAGS</th><th>HANDOFF</th><th>NAS</th></tr></thead>
+<tbody id="floorRows"><tr><td colspan="8" class="err">loading…</td></tr></tbody></table></div></section>
+<footer>READ ONLY · PROVISIONING IS A SCRIPT WITH AN OWNER PRESENT · DRAFT<br>POWERED BY ECXI · MANAGED BY ENERGY CAPITAL LLC</footer>
+</main><script>
+"use strict";const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){
+ try{
+  const j=await fetch("/api/thin").then(r=>r.json());
+  const c=j.counts||{}, p=j.profile||{}, f=j.floors||{};
+  $("line").textContent=`${c.profile_ok?"profile OK":"PROFILE BROKEN"} · ${c.floors} floors · ${c.floors_verified} verified · ${c.handoffs} handoffs`;
+  $("profBox").innerHTML=[
+    ["name",p.name],["dispatch",p.dispatch],["model",(p.model||{}).id],["provider",(p.model||{}).provider],
+    ["surfaces",Object.entries(p.surfaces||{}).map(([k,v])=>k+"="+v).join(" ")],
+    ["denied",(p.toolsets_deny||[]).join(", ")]
+  ].map(([a,b])=>`<div class="kv"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join("")+
+   `<div class="kv"><span>valid</span><b class="${p.valid?"ok":"err"}">${p.valid}</b></div>`+
+   (p.violations||[]).map(v=>`<div class="legend err">✕ ${esc(v.field)}: ${esc(v.why)}</div>`).join("");
+  const cp=j.coupling||{};
+  $("coupBox").innerHTML=`<div class="kv"><span>ECXI-AI lanes</span><b>${(cp.ecxi_ai_lanes||[]).length}</b></div>`+
+   `<div class="legend">${esc((cp.ecxi_ai_lanes||[]).join(", "))}</div>`+
+   `<div class="kv"><span>OE register</span><b style="font-size:10px">${esc((cp.oe_register||"").split("/").pop())}</b></div>`;
+  $("hoBox").innerHTML=(j.handoffs||[]).map(h=>`<div class="kv"><span>${esc(h.pid)}</span><b class="${h.verified?"ok":"warn"}">${h.verified?"verified":"unverified"}</b></div>`).join("")||`<div class="legend">no HANDOFF.json in today's floors</div>`;
+  $("floorPill").textContent=`${(f.floors||[]).length}`;
+  $("floorRows").innerHTML=(f.floors||[]).map(x=>`<tr>
+    <td>${esc(x.pid)}</td><td class="${x.manifest?"ok":"err"}">${x.manifest?"yes":"no"}</td>
+    <td>${x.entries??"—"}</td><td class="ok">${x.local_ok??"—"}</td>
+    <td class="${x.local_bad?"err":"ok"}">${x.local_bad??"—"}</td>
+    <td>${(x.tags||[]).length}</td>
+    <td class="${x.handoff?(x.handoff.verified?"ok":"warn"):"warn"}">${x.handoff?(x.handoff.verified?"verified":"unverified"):"—"}</td>
+    <td>${esc((x.nas||{}).state||"UNPROBED")}</td></tr>`).join("")||`<tr><td colspan="8" style="color:var(--txt-dim)">no floors today</td></tr>`;
+ }catch(e){$("floorRows").innerHTML=`<tr><td colspan="8" class="err">lane unavailable: ${esc(e.message)}</td></tr>`}
+}
+load();
+</script></body></html>

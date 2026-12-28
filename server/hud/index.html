@@ -494,6 +494,17 @@ footer{
         TEARDOWN · READ ONLY · DRAFT|DARK <a href="/hud/reversed.html" target="_blank" style="color:var(--cyan)">REVERSED ↗</a>
       </div>
     </div>
+    <div class="panel"><h2><span>THIN</span><span class="num">26</span></h2>
+      <div class="kv"><span><span class="dot" id="thDot"></span>Profile</span><b id="thProf">—</b></div>
+      <div class="kv"><span>Floors verified</span><b id="thFloors">—</b></div>
+      <div class="kv"><span>Handoffs</span><b id="thHandoffs">—</b></div>
+      <div class="kv"><span>Lanes coupled</span><b id="thLanes">—</b></div>
+      <div id="thinList"><div class="kv"><span>loading…</span></div></div>
+      <div class="kv"><span>Provision lane</span><b class="warn">REFUSED · HITL</b></div>
+      <div style="font-size:9px;letter-spacing:1px;color:var(--txt-dim);margin-top:4px">
+        SEAT PROFILE · FLOOR COUPLING · DRAFT <a href="/hud/thin.html" target="_blank" style="color:var(--cyan)">THIN ↗</a>
+      </div>
+    </div>
   </div>
 
   <div id="holoStage"></div>
@@ -847,6 +858,20 @@ async function refreshJobs(){
       :"<div>— none —</div>";
   }catch{ $("jobsList").innerHTML="<div>—</div>"; }
 }
+async function refreshThin(){
+  try{
+    const r=await fetch("/api/thin"); const j=await r.json();
+    const c=j.counts||{}, p=j.profile||{};
+    $("thProf").textContent=`${p.name||"—"} · ${p.valid?"ok":"INVALID"}`;
+    $("thDot").className="dot "+(p.valid?"on":"off");
+    $("thFloors").textContent=`${c.floors_verified??0}/${c.floors??0}`;
+    $("thHandoffs").textContent=c.handoffs??0;
+    $("thLanes").textContent=c.lanes_coupled??0;
+    $("thinList").innerHTML=((j.floors||{}).floors||[]).slice(0,3).map(f=>
+      `<div class="kv"><span style="text-align:left">${f.pid} · ${f.entries} files</span></div>`).join("")
+      ||"<div class='kv'><span>no floors today</span></div>";
+  }catch{ $("thinList").innerHTML="<div class='kv'><span>unavailable</span></div>"; }
+}
 async function refreshReversed(){
   try{
     const r=await fetch("/api/reversed"); const j=await r.json();
@@ -1105,7 +1130,7 @@ async function refreshUsage(){
     }
   }catch{}
 }
-refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();
+refreshHealth();refreshSkills();refreshJobs();refreshMachines();refreshUsage();refreshKali();refreshPentagi();refreshMaltego();refreshEstate();refreshSkillsCanon();refreshModels();refreshRag();refreshGates();refreshOps();refreshApprovals();refreshAudit();refreshObserve();refreshAlerts();refreshDashboard();refreshReversed();refreshThin();
 setInterval(refreshUsage,60000);
 setInterval(refreshHealth,15000); setInterval(refreshJobs,60000); setInterval(refreshMachines,10000);
 setInterval(refreshSkills,120000);
@@ -1124,6 +1149,7 @@ setInterval(refreshObserve,20000);
 setInterval(refreshAlerts,30000);
 setInterval(refreshDashboard,45000);
 setInterval(refreshReversed,60000);
+setInterval(refreshThin,60000);
 
 /* ====================== holographic media panels ==================== */
 function holoWhoosh(up=true){

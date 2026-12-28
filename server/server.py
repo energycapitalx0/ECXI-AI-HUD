@@ -1013,6 +1013,14 @@ try:
 except Exception as _rv_exc:
     print(f"[hud] REVERSED lane UNAVAILABLE: {type(_rv_exc).__name__}: {_rv_exc}", flush=True)
 
+# THIN lane (the Hermes thin seat and its floor coupling).
+try:
+    from hud_thin import router as thin_router  # type: ignore
+    app.include_router(thin_router)
+    print("[hud] THIN lane mounted: /api/thin (+ /profile, /floors, /provision=403)", flush=True)
+except Exception as _th_exc:
+    print(f"[hud] THIN lane UNAVAILABLE: {type(_th_exc).__name__}: {_th_exc}", flush=True)
+
 
 @app.get("/api/machines")
 async def machines() -> JSONResponse:
