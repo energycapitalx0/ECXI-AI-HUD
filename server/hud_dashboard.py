@@ -64,6 +64,7 @@ LANES: Dict[str, tuple] = {
     "AUDIT": ("hud_audit", "/hud/audit.html", "/api/audit", True),
     "OBSERVE": ("hud_observe", "/hud/observe.html", "/api/observe", True),
     "ALERTS": ("hud_alerts", "/hud/alerts.html", "/api/alerts", True),
+    "REVERSED": ("hud_reversed", "/hud/reversed.html", "/api/reversed", True),
 }
 
 _CACHE: Dict[str, Any] = {"ts": 0.0, "rollup": None}
@@ -197,11 +198,22 @@ def _st_alerts(c):
         f"{n['firing']} firing · highest {worst}")
 
 
+def _st_reversed(c):
+    if not c:
+        return "unknown", "census unavailable"
+    n = c.get("counts") or {}
+    state = n.get("state")
+    if state == "DARK":
+        return "warn", "DARK — no case register on this seat"
+    return "ok", (f"case {n.get('cases', 0)} · {n.get('records')} records · "
+                  f"{n.get('findings')} findings · {n.get('gates')} gates")
+
+
 STATUS: Dict[str, Callable[[Optional[dict]], tuple]] = {
     "KALI": _st_kali, "PENTAGI": _st_pentagi, "MALTEGO": _st_maltego, "ESTATE": _st_estate,
     "SKILLS": _st_skills, "MODELS": _st_models, "RAG": _st_rag, "GATES": _st_gates,
     "OPS": _st_ops, "APPROVALS": _st_approvals, "AUDIT": _st_audit, "OBSERVE": _st_observe,
-    "ALERTS": _st_alerts,
+    "ALERTS": _st_alerts, "REVERSED": _st_reversed,
 }
 
 

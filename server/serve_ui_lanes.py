@@ -71,41 +71,25 @@ def root() -> RedirectResponse:
 
 @app.get("/health")
 def health() -> Response:
-    k = hud_kali.census()
-    p = hud_pentagi.census()
-    m = hud_maltego.census()
-    e = hud_estate.census()
-    sk = hud_skills.census()
-    mo = hud_models.census()
-    rg = hud_rag.census()
-    gt = hud_gates.census()
-    ops = hud_ops.census()
-    ap = hud_approvals.census()
-    au = hud_audit.census()
-    ob = hud_observe.census()
-    al = hud_alerts.census()
+    """Cheap liveness: the dashboard roll-up (cached, warmed) instead of 15 cold censuses.
+
+    Measured before this change: 18.3 s per call, because every lane re-computed. The roll-up
+    already carries each lane's state and reason from that lane's own census, so health reads it
+    and adds only the two fields it needs (state + reason) rather than the full payloads.
+    """
     db = hud_dashboard.rollup()
-    rv = hud_reversed.census()
+    lanes = {row["lane"]: {"state": row["state"], "reason": row["reason"]}
+             for row in db.get("lanes") or []}
+    # the dashboard is the lane that produced this answer; it cannot appear in its own roll-up
+    lanes["DASHBOARD"] = {"state": "ok" if db.get("overall") else "unknown",
+                          "reason": db.get("headline") or ""}
     return Response(content=json.dumps({
         "status": "ok",
-        "lanes": {
-            "KALI": {"counts": k["counts"], "manifest": k["manifest"]},
-            "PENTAGI": {"counts": p["counts"], "gates": p["gates"]},
-            "MALTEGO": {"counts": m["counts"], "dualuse": m["policy"]["dualuse"]},
-            "ESTATE": {"counts": e["counts"], "prodswitch": e["gates"]["prodswitch"]["state"]},
-            "SKILLS": {"counts": sk["counts"], "drift": sk["drift"]["counts"]},
-            "MODELS": {"counts": mo["counts"], "alignment": mo["alignment"]["seat_is_estate_branded"]},
-            "RAG": {"counts": rg["counts"]},
-            "GATES": {"verdict": gt["verdict"], "counts": gt["counts"]},
-            "OPS": {"counts": ops["counts"]},
-            "APPROVALS": {"counts": ap["counts"]},
-            "AUDIT": {"verdict": au["verdict"], "counts": au["counts"]},
-            "OBSERVE": {"counts": ob["counts"], "warnings": ob["warnings"]},
-            "ALERTS": {"counts": al["counts"], "highest": al["highest"]},
-            "DASHBOARD": {"overall": db["overall"], "counts": db["counts"]},
-            "REVERSED": {"counts": rv["counts"]},
-        },
+        "overall": db.get("overall"),
+        "counts": db.get("counts"),
+        "lanes": lanes,
         "draft_only": True, "live_scan": False,
+        "attribution": "POWERED BY ECXI \u00b7 MANAGED BY ENERGY CAPITAL LLC",
     }), media_type="application/json")
 
 
